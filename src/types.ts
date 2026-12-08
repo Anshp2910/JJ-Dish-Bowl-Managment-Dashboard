@@ -36,6 +36,8 @@ export interface OrderItem {
   inventoryId: string;
   inventoryCode: string;
   inventoryName: string;
+  /** Daily rent per piece, snapshotted at booking time. */
+  rentedPrice: number;
   rentedQty: number;
   returnedGoodQty: number;
   missingQty: number;
