@@ -1,0 +1,151 @@
+// ===========================
+// Core Data Types
+// ===========================
+
+export interface InventoryItem {
+  id: string;
+  code: string;
+  name: string;
+  totalQty: number;
+  availableQty: number;
+  rentedPrice: number;
+  missingCharge: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type OrderStatus =
+  | 'BOOKED'
+  | 'DISPATCHED'
+  | 'OUT_FOR_DELIVERY'
+  | 'RETURN_INSPECTION'
+  | 'RETURNED_UNPAID'
+  | 'SETTLED'
+  | 'OVERDUE';
+
+export interface OrderItem {
+  inventoryId: string;
+  inventoryCode: string;
+  inventoryName: string;
+  rentedQty: number;
+  returnedGoodQty: number;
+  missingQty: number;
+  missingChargeRate: number;
+  addedMissingCharge: number;
+}
+
+export interface RentalOrder {
+  id: string;
+  orderNo: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  orderDate: string;
+  returnDate: string;
+  durationDays: number;
+  status: OrderStatus;
+  items: OrderItem[];
+  baseRentalTotal: number;
+  missingDamageTotal: number;
+  grandTotal: number;
+  advancePaid: number;
+  balanceDue: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LossLogEntry {
+  id: string;
+  orderId: string;
+  orderNo: string;
+  customerId: string;
+  customerName: string;
+  itemCode: string;
+  itemName: string;
+  missingQty: number;
+  missingChargeRate: number;
+  totalLossAmount: number;
+  recordedAt: string;
+}
+
+export interface MonthlyRevenue {
+  month: string;
+  baseRental: number;
+  missingDamage: number;
+  total: number;
+  orderCount: number;
+}
+
+// ===========================
+// Computed Views
+// ===========================
+
+export interface CustomerSummary {
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  totalOrders: number;
+  totalBusinessValue: number;
+  pendingDues: number;
+  latestOrderDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InventorySummary {
+  id: string;
+  code: string;
+  name: string;
+  totalQty: number;
+  outOnRent: number;
+  availableQty: number;
+  rentedPrice: number;
+  missingCharge: number;
+  lowStock: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrderListViewItem {
+  id: string;
+  orderNo: string;
+  customerName: string;
+  customerPhone: string;
+  orderDate: string;
+  returnDate: string;
+  durationDays: number;
+  itemsSummary: string;
+  baseTotal: number;
+  missingDamageExtra: number;
+  grandTotal: number;
+  status: OrderStatus;
+  statusLabel: string;
+  createdAt: string;
+}
+
+export interface DashboardKPIs {
+  totalRevenue: number;
+  activeOrdersOut: number;
+  pendingBalanceDues: number;
+  itemsOut: number;
+  itemsAvailable: number;
+  lowStockCount: number;
+}
+
+export interface TopRentedItem {
+  code: string;
+  name: string;
+  timesRented: number;
+  percentage: number;
+}
