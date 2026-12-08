@@ -8,6 +8,8 @@
 -- (local Postgres, or a hosted provider) instead.
 -- ===========================
 
+SET search_path = public;
+
 CREATE TABLE IF NOT EXISTS inventory (
   id             TEXT PRIMARY KEY,
   code           TEXT NOT NULL,
