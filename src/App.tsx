@@ -1,92 +1,91 @@
-import React, { useState, useMemo, useEffect, Suspense } from 'react';
+// ===========================
+// App root — hash routing, modal orchestration, toasts, API init
+// ===========================
+
+import { useCallback, useEffect, useState } from 'react';
 import SidebarLayout from './components/SidebarLayout';
 import Dashboard from './components/Dashboard';
-import {
-  getOrderListViewItems,
-  getDashboardKPIs,
-  getTopRentedItems,
-  getMonthlyRevenue,
-  getState,
-  resetState,
-  init,
-} from './store';
+import OrdersPage from './components/OrdersPage';
+import CustomersPage from './components/CustomersPage';
+import InventoryPage from './components/InventoryPage';
+import NewOrderModal from './components/orders/NewOrderModal';
+import { ToastProvider, useToast } from './lib/toast';
+import { init, resetState } from './store';
 
-export type Page = 'dashboard' | 'customers' | 'inventory' | 'orders';
+export type Page = 'dashboard' | 'orders' | 'customers' | 'inventory';
 
-const CustomersPage = React.lazy(
-  () => import('./components/CustomersPage'),
-);
-const InventoryPage = React.lazy(
-  () => import('./components/InventoryPage'),
-);
-const OrdersPage = React.lazy(
-  () => import('./components/OrdersPage'),
-);
+const PAGE_IDS: Page[] = ['dashboard', 'orders', 'customers', 'inventory'];
 
-function LoadingPane() {
-  return (
-    <div className="workspace-content">
-      <div
-        className="card"
-        style={{ padding: 40, textAlign: 'center' }}
-      >
-        <div className="text-caption">Loading</div>
-      </div>
-    </div>
-  );
+function pageFromHash(): Page {
+  const hash = window.location.hash.replace(/^#\/?/, '');
+  return (PAGE_IDS as string[]).includes(hash) ? (hash as Page) : 'dashboard';
 }
 
-function App() {
-  const [currentPage, setCurrentPage] = useState<Page>('dashboard');
-  const [kpiData, setKpiData] = useState<ReturnType<typeof getDashboardKPIs> extends Promise<infer T> ? T : never>();
-  const [topRented, setTopRented] = useState<ReturnType<typeof getTopRentedItems> extends Promise<infer T> ? T : never>();
-  const [monthlyRevenue, setMonthlyRevenue] = useState<ReturnType<typeof getMonthlyRevenue> extends Promise<infer T> ? T : never>();
+function useHashRouter(): [Page, (page: Page) => void] {
+  const [page, setPage] = useState<Page>(pageFromHash);
 
   useEffect(() => {
-    void init().then(() => {
-      getDashboardKPIs().then(setKpiData).catch(() => {});
-      getTopRentedItems().then(setTopRented).catch(() => {});
-      getMonthlyRevenue().then(setMonthlyRevenue).catch(() => {});
-    });
+    const onHashChange = () => setPage(pageFromHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const orderList = useMemo(() => getOrderListViewItems(), []);
-  const state = useMemo(() => getState(), []);
+  const navigate = useCallback((next: Page) => {
+    if (window.location.hash !== `#/${next}`) {
+      window.location.hash = `#/${next}`;
+    }
+    setPage(next);
+  }, []);
+
+  return [page, navigate];
+}
+
+function AppShell() {
+  const [currentPage, navigate] = useHashRouter();
+  const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const toast = useToast();
+
+  useEffect(() => {
+    void init();
+  }, []);
+
+  const openNewOrder = useCallback(() => setNewOrderOpen(true), []);
+
+  const handleReset = useCallback(() => {
+    resetState();
+    toast.info('Data refreshed', 'Showing the latest data from the server.');
+  }, [toast]);
 
   return (
     <SidebarLayout
       currentPage={currentPage}
-      onPageChange={setCurrentPage}
-      onReset={() => {
-        resetState();
-      }}
+      onPageChange={navigate}
+      onNewOrder={openNewOrder}
+      onReset={handleReset}
     >
       <div className="workspace-content">
         {currentPage === 'dashboard' && (
           <Dashboard
-            kpiData={kpiData}
-            orderList={orderList}
-            topRented={topRented}
-            monthlyRevenue={monthlyRevenue}
+            onTrackOrder={() => {}}
+            onViewBill={() => {}}
+            onNewOrder={openNewOrder}
           />
         )}
-        {currentPage === 'customers' && (
-          <Suspense fallback={<LoadingPane />}>
-            <CustomersPage state={state} />
-          </Suspense>
-        )}
-        {currentPage === 'inventory' && (
-          <Suspense fallback={<LoadingPane />}>
-            <InventoryPage state={state} />
-          </Suspense>
-        )}
-        {currentPage === 'orders' && (
-          <Suspense fallback={<LoadingPane />}>
-            <OrdersPage />
-          </Suspense>
-        )}
+        {currentPage === 'orders' && <OrdersPage />}
+        {currentPage === 'customers' && <CustomersPage />}
+        {currentPage === 'inventory' && <InventoryPage />}
       </div>
+
+      {newOrderOpen && <NewOrderModal onClose={() => setNewOrderOpen(false)} />}
     </SidebarLayout>
+  );
+}
+
+function App() {
+  return (
+    <ToastProvider>
+      <AppShell />
+    </ToastProvider>
   );
 }
 

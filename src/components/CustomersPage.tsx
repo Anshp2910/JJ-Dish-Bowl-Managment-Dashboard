@@ -8,7 +8,7 @@ import {
   updateCustomer,
   deleteCustomer,
   getOrders,
-  getLossLogSync,
+  getLossLog,
 } from '../store';
 import type { Customer, CustomerSummary, LossLogEntry, RentalOrder } from '../types';
 
@@ -24,7 +24,7 @@ export default function CustomersPage({ state: _state }: CustomersPageProps) {
   const [summaries, setSummaries] = useState<CustomerSummary[]>([]);
 
   useEffect(() => {
-    getCustomerSummaries().then(setSummaries).catch(() => {});
+    setSummaries(getCustomerSummaries());
   }, []);
 
   const filtered = useMemo(() => {
@@ -50,8 +50,8 @@ export default function CustomersPage({ state: _state }: CustomersPageProps) {
 
   const handleDeleteCustomer = async (id: string) => {
     if (window.confirm('Delete this customer? Existing non-settled orders will block deletion.')) {
-      await deleteCustomer(id);
-      getCustomerSummaries().then(setSummaries).catch(() => {});
+            await deleteCustomer(id);
+      setSummaries(getCustomerSummaries());
     }
   };
 
@@ -331,7 +331,7 @@ function CustomerDrawer({
     setOrders(allOrders.filter((o) => o.customerId === customer.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   }, [customer.id]);
 
-  const lossLog = getLossLogSync()
+  const lossLog = getLossLog()
     .filter((l: LossLogEntry) => l.customerId === customer.id)
     .sort((a: LossLogEntry, b: LossLogEntry) => b.recordedAt.localeCompare(a.recordedAt));
 

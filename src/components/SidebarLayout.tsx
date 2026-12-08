@@ -1,39 +1,52 @@
+// ===========================
+// App shell — 240px collapsible sidebar + 64px sticky header
+// ===========================
+
 import { useState } from 'react';
 import {
   LayoutDashboard,
+  ShoppingBag,
   Users,
   Package,
-  ShoppingCart,
   ChevronLeft,
   ChevronRight,
+  Plus,
+  Menu,
+  CloudOff,
   RefreshCw,
 } from 'lucide-react';
 import type { Page } from '../App';
+import ConfirmDialog from './ui/ConfirmDialog';
+import { useConnectionStatus } from '../store';
 
 interface SidebarLayoutProps {
   children: React.ReactNode;
   currentPage: Page;
   onPageChange: (page: Page) => void;
+  onNewOrder: () => void;
   onReset: () => void;
 }
 
-const navItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, exact: true },
+export const navItems: Array<{ id: Page; label: string; icon: typeof LayoutDashboard }> = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'orders', label: 'Orders', icon: ShoppingBag },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'inventory', label: 'Inventory', icon: Package },
-  { id: 'orders', label: 'Orders', icon: ShoppingCart },
 ];
 
 export default function SidebarLayout({
   children,
   currentPage,
   onPageChange,
+  onNewOrder,
   onReset,
 }: SidebarLayoutProps) {
-  const [collapsed, setCollapsed] = useState(() => {
-    const saved = localStorage.getItem('jj-sidebar-collapsed');
-    return saved === 'true';
-  });
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('jj-sidebar-collapsed') === 'true',
+  );
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const connection = useConnectionStatus();
 
   const toggleCollapse = () => {
     const next = !collapsed;
@@ -41,31 +54,35 @@ export default function SidebarLayout({
     localStorage.setItem('jj-sidebar-collapsed', String(next));
   };
 
+  const goToPage = (page: Page) => {
+    onPageChange(page);
+    setMobileOpen(false);
+  };
+
   return (
     <div className="app-layout">
-      {/* Sidebar */}
-      <aside className={`sidebar ${collapsed ? 'collapsed' : ''}`}>
-        {/* Brand */}
+      <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="sidebar-logo">JJ</div>
+          <div className="sidebar-logo" aria-hidden="true">JJ</div>
           <div className="sidebar-brand-text">
             <div>Jay Jalaram</div>
             <div className="sidebar-brand-sub">Rentals</div>
           </div>
         </div>
 
-        {/* Navigation */}
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" aria-label="Main navigation">
           <div className="sidebar-section-title">Main Menu</div>
-          {navItems.map((item, _index) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = currentPage === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 className={`sidebar-link ${active ? 'active' : ''}`}
-                onClick={() => onPageChange(item.id as Page)}
+                onClick={() => goToPage(item.id)}
                 title={collapsed ? item.label : undefined}
+                aria-current={active ? 'page' : undefined}
               >
                 <Icon size={20} strokeWidth={1.75} />
                 <span className="sidebar-link-text">{item.label}</span>
@@ -74,29 +91,36 @@ export default function SidebarLayout({
           })}
         </nav>
 
-        {/* Footer */}
         <div className="sidebar-footer">
-          <button className="sidebar-toggle" onClick={toggleCollapse} title="Toggle sidebar">
+          <button type="button" className="sidebar-toggle" onClick={toggleCollapse} title="Toggle sidebar">
             {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
-            {!collapsed && (
-              <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
-                Collapse
-              </span>
-            )}
+            {!collapsed && <span className="sidebar-toggle-text">Collapse</span>}
           </button>
-          <button className="btn btn-tertiary btn-sm w-full mt-2" onClick={onReset}>
+          <button
+            type="button"
+            className="btn btn-tertiary btn-sm w-full mt-2"
+            onClick={() => setResetOpen(true)}
+          >
             <RefreshCw size={14} />
-            Reset Sample Data
+            <span className="sidebar-link-text">Refresh Data</span>
           </button>
         </div>
       </aside>
 
-      {/* Main */}
+      {mobileOpen && <div className="sidebar-scrim" onClick={() => setMobileOpen(false)} />}
+
       <div className={`main-content ${collapsed ? 'expanded' : ''}`}>
-        {/* Sticky Header */}
         <header className="sticky-header">
           <div className="header-left">
-            <nav className="header-breadcrumb">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm btn-icon mobile-menu-btn"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              <Menu size={18} />
+            </button>
+            <nav className="header-breadcrumb" aria-label="Breadcrumb">
               <span>Home</span>
               <span className="header-breadcrumb-separator">/</span>
               <span className="header-breadcrumb-current">
@@ -104,9 +128,28 @@ export default function SidebarLayout({
               </span>
             </nav>
           </div>
+
           <div className="header-right">
+            {connection === 'offline' && (
+              <span className="connection-pill offline" title="API server unreachable — showing local sample data; changes are disabled">
+                <CloudOff size={13} />
+                Offline
+              </span>
+            )}
+            <span className="header-date-chip">
+              {new Date().toLocaleDateString('en-IN', {
+                weekday: 'short',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </span>
+            <button type="button" className="btn btn-primary btn-sm" onClick={onNewOrder}>
+              <Plus size={14} />
+              <span className="hide-xs">New Order</span>
+            </button>
             <div className="header-user">
-              <div className="header-avatar">JJ</div>
+              <div className="header-avatar" aria-hidden="true">JJ</div>
               <div className="header-user-info">
                 <span className="header-user-name">Jay Jalaram Admin</span>
                 <span className="header-user-role">Principal Manager</span>
@@ -115,9 +158,22 @@ export default function SidebarLayout({
           </div>
         </header>
 
-        {/* Workspace */}
         <main className="workspace">{children}</main>
       </div>
+
+      {resetOpen && (
+        <ConfirmDialog
+          title="Refresh data?"
+          tone="primary"
+          confirmLabel="Refresh"
+          message="This re-reads the latest orders, customers and inventory from the server. Any unsaved local changes stay saved in the database."
+          onCancel={() => setResetOpen(false)}
+          onConfirm={() => {
+            setResetOpen(false);
+            void onReset();
+          }}
+        />
+      )}
     </div>
   );
 }
