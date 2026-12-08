@@ -1,71 +1,44 @@
-import { useState, useMemo, useEffect } from 'react';
-import { X, Plus, Edit2, Trash2, AlertTriangle, Package, Search } from 'lucide-react';
+// ===========================
+// Inventory — full CRUD for dishes & bowls
+// ===========================
+
+import { useMemo, useState } from 'react';
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  TriangleAlert,
+  Package,
+  Search,
+} from 'lucide-react';
 import { formatCurrency } from '../lib/utils';
 import {
-  getInventory,
-  getInventoryItem,
+  useStoreData,
   getInventorySummaries,
+  getInventoryItem,
   addInventory,
   updateInventory,
   deleteInventory,
-  getOrders,
 } from '../store';
+import { useToast } from '../lib/toast';
+import Modal from './ui/Modal';
+import ConfirmDialog from './ui/ConfirmDialog';
 import type { InventoryItem, InventorySummary } from '../types';
 
-interface InventoryPageProps {
-  state: ReturnType<typeof import('../store').getState>;
-}
-
-export default function InventoryPage({ state: _state }: InventoryPageProps) {
+export default function InventoryPage() {
+  const summaries = useStoreData(getInventorySummaries);
+  const toast = useToast();
   const [search, setSearch] = useState('');
-  const [addModalOpen, setAddModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
-
-  const [summaries, setSummaries] = useState<InventorySummary[]>([]);
-
-  useEffect(() => {
-    setSummaries(getInventorySummaries());
-  }, []);
+  const [editing, setEditing] = useState<InventoryItem | 'new' | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<InventorySummary | null>(null);
 
   const filtered = useMemo(() => {
     if (!search.trim()) return summaries;
-    const q = search.toLowerCase();
-    return summaries.filter(
-      (i) =>
-        i.name.toLowerCase().includes(q) ||
-        i.code.toLowerCase().includes(q),
-    );
-  }, [search, summaries]);
+    const q = search.trim().toLowerCase();
+    return summaries.filter((i) => i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q));
+  }, [summaries, search]);
 
-  const handleAddItem = (_item: InventoryItem) => {
-    setAddModalOpen(false);
-    setEditingItem(null);
-  };
-
-  const _onSave = (i: InventoryItem) => {
-    handleAddItem(i);
-    setSummaries(getInventorySummaries());
-  };
-
-  const handleEditItem = (item: InventoryItem) => {
-    setEditingItem(item);
-    setAddModalOpen(true);
-  };
-
-  const handleDeleteItem = async (id: string) => {
-    const item = getInventoryItem(id);
-    if (!item) return;
-    const orders = getOrders();
-    const inUse = orders.some((o) => o.status !== 'SETTLED' && o.items.some((i) => i.inventoryId === id));
-    if (inUse) {
-      alert(`Cannot delete "${item.name}" — it is currently out on an active order.`);
-      return;
-    }
-    if (window.confirm(`Delete "${item.name}" (${item.code})? This cannot be undone.`)) {
-      await deleteInventory(id);
-      setSummaries(getInventorySummaries());
-    }
-  };
+  const lowStockCount = summaries.filter((i) => i.lowStock).length;
 
   return (
     <div className="workspace-content">
@@ -73,16 +46,15 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
         <div>
           <h1 className="page-title">Inventory</h1>
           <p className="page-subtitle">
-            {summaries.length} dish & bowl SKUs · {summaries.filter((i) => i.lowStock).length} low-stock alerts
+            {summaries.length} dish & bowl SKUs · {lowStockCount} low-stock alert{lowStockCount === 1 ? '' : 's'}
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => setAddModalOpen(true)}>
+        <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
           <Plus size={14} />
           Add Item
         </button>
       </div>
 
-      {/* Search */}
       <div className="search-bar mb-4">
         <Search size={16} className="search-icon" />
         <input
@@ -91,10 +63,10 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
           placeholder="Search by item code or name..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search inventory"
         />
       </div>
 
-      {/* Table */}
       <div className="table-container">
         {filtered.length === 0 ? (
           <div className="empty-state">
@@ -105,15 +77,15 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
             </p>
           </div>
         ) : (
-                    <div className="table-wrapper">
+          <div className="table-wrapper">
             <table className="table">
               <thead>
                 <tr>
                   <th>Item Code</th>
                   <th>Item Name</th>
-                  <th>Total Qty</th>
-                  <th>Out on Rent</th>
-                  <th>Available Qty</th>
+                  <th className="text-right">Total Qty</th>
+                  <th className="text-right">Out on Rent</th>
+                  <th className="text-right">Available Qty</th>
                   <th>Stock Health</th>
                   <th className="text-right">Rented Price (₹/day)</th>
                   <th className="text-right">Missing Charge (₹/pc)</th>
@@ -121,27 +93,23 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((it) => (
-                  <tr key={it.id}>
+                {filtered.map((item) => (
+                  <tr key={item.id}>
                     <td>
-                      <span className="inventory-item-code">{it.code}</span>
+                      <span className="inventory-item-code">{item.code}</span>
                     </td>
                     <td>
-                      <div className="inventory-item-name">{it.name}</div>
+                      <span className="inventory-item-name">{item.name}</span>
+                    </td>
+                    <td className="text-right tabular-nums">{item.totalQty}</td>
+                    <td className="text-right tabular-nums">{item.outOnRent}</td>
+                    <td className="text-right tabular-nums">
+                      <span style={{ fontWeight: 600 }}>{item.availableQty}</span>
                     </td>
                     <td>
-                      <span className="tabular-nums">{it.totalQty}</span>
-                    </td>
-                    <td>
-                      <span className="tabular-nums">{it.outOnRent}</span>
-                    </td>
-                    <td>
-                      <span className="tabular-nums" style={{ fontWeight: 600 }}>{it.availableQty}</span>
-                    </td>
-                    <td>
-                      {it.lowStock ? (
+                      {item.lowStock ? (
                         <span className="low-stock-pill">
-                          <AlertTriangle size={12} />
+                          <TriangleAlert size={12} />
                           Low Stock
                         </span>
                       ) : (
@@ -151,26 +119,33 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
                       )}
                     </td>
                     <td className="text-right tabular-nums">
-                      <span style={{ fontWeight: 600 }}>{formatCurrency(it.rentedPrice)}</span>
+                      <span style={{ fontWeight: 600 }}>{formatCurrency(item.rentedPrice)}</span>
                     </td>
                     <td className="text-right tabular-nums">
                       <span style={{ fontWeight: 600, color: 'var(--brand-secondary)' }}>
-                        {formatCurrency(it.missingCharge)}
+                        {formatCurrency(item.missingCharge)}
                       </span>
                     </td>
                     <td className="text-center">
-                      <div style={{ display: 'flex', gap: '4px', justifyContent: 'center', alignItems: 'center' }}>
+                      <div className="table-actions">
                         <button
+                          type="button"
                           className="btn btn-ghost btn-sm btn-icon"
-                          onClick={() => handleEditItem(it)}
-                          title="Edit"
+                          onClick={() => {
+                            const raw = getInventoryItem(item.id);
+                            if (raw) setEditing(raw);
+                          }}
+                          title="Edit item"
+                          aria-label={`Edit ${item.name}`}
                         >
-                          <Edit2 size={14} />
+                          <Pencil size={14} />
                         </button>
                         <button
+                          type="button"
                           className="btn btn-ghost btn-sm btn-icon"
-                          onClick={() => handleDeleteItem(it.id)}
-                          title="Delete"
+                          onClick={() => setDeleteTarget(item)}
+                          title="Delete item"
+                          aria-label={`Delete ${item.name}`}
                           style={{ color: 'var(--badge-kumkum)' }}
                         >
                           <Trash2 size={14} />
@@ -185,15 +160,30 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
         )}
       </div>
 
-      {/* Add/Edit Modal */}
-      {(addModalOpen || editingItem) && (
+      {editing && (
         <InventoryModal
-          item={editingItem || undefined}
-          onClose={() => {
-            setAddModalOpen(false);
-            setEditingItem(null);
+          item={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title={`Delete ${deleteTarget.name}?`}
+          confirmLabel="Delete item"
+          message={
+            deleteTarget.outOnRent > 0
+              ? `${deleteTarget.outOnRent} pcs of ${deleteTarget.code} are currently out on rental orders. Items out on active orders cannot be deleted.`
+              : `${deleteTarget.code} (${deleteTarget.name}) will be permanently removed from the godown ledger. This cannot be undone.`
+          }
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={async () => {
+            const target = deleteTarget;
+            setDeleteTarget(null);
+            const result = await deleteInventory(target.id);
+            if (result.ok) toast.success('Item deleted', `${target.name} was removed.`);
+            else toast.error('Cannot delete item', result.error);
           }}
-          onSave={_onSave}
         />
       )}
     </div>
@@ -201,172 +191,162 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
 }
 
 // ===========================
-// Inventory Modal
+// Add / Edit inventory modal
 // ===========================
+
 function InventoryModal({
   item,
   onClose,
-  onSave: _onSave,
 }: {
   item?: InventoryItem;
   onClose: () => void;
-  onSave: (i: InventoryItem) => void;
 }) {
+  const toast = useToast();
   const [code, setCode] = useState(item?.code || '');
   const [name, setName] = useState(item?.name || '');
-  const [totalQty, setTotalQty] = useState(item?.totalQty?.toString() || '100');
-  const [rentedPrice, setRentedPrice] = useState(item?.rentedPrice?.toString() || '50');
-  const [missingCharge, setMissingCharge] = useState(item?.missingCharge?.toString() || '300');
+  const [totalQty, setTotalQty] = useState(item ? String(item.totalQty) : '');
+  const [rentedPrice, setRentedPrice] = useState(item ? String(item.rentedPrice) : '');
+  const [missingCharge, setMissingCharge] = useState(item ? String(item.missingCharge) : '');
+  const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const existingCodes = useMemo(() => getInventory().map((it) => it.code), []);
-
-  const validate = () => {
-    const errs: Record<string, string> = {};
-    if (!code.trim()) errs.code = 'Item code is required';
-    else if (!/^[A-Z]{2,4}-\d{2,4}$/i.test(code.trim()) && !code.trim().includes('-')) {
-      errs.code = 'Use format like DSH-01 or BWL-04';
-    }
-    if (existingCodes.includes(code.toUpperCase()) && (!item || code.toUpperCase() !== item.code)) {
-      errs.code = 'Item code must be unique';
-    }
-    if (!name.trim()) errs.name = 'Item name is required';
-    const qty = parseInt(totalQty, 10);
-    if (!totalQty || isNaN(qty) || qty < 1) errs.totalQty = 'Enter a valid quantity';
-    const price = parseInt(rentedPrice, 10);
-    if (!rentedPrice || isNaN(price) || price < 1) errs.rentedPrice = 'Enter a valid price';
-    const missing = parseInt(missingCharge, 10);
-    if (!missingCharge || isNaN(missing) || missing < 1) errs.missingCharge = 'Enter a valid charge';
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
+  const outOnRent = item ? item.totalQty - item.availableQty : 0;
 
   const handleSubmit = async () => {
-    if (!validate()) return;
-    if (item) {
-      await updateInventory(item.id, {
-        code: code.trim().toUpperCase(),
-        name: name.trim(),
-        totalQty: parseInt(totalQty, 10),
-        rentedPrice: parseInt(rentedPrice, 10),
-        missingCharge: parseInt(missingCharge, 10),
-      });
-      _onSave({
-        id: item.id,
-        code: code.trim().toUpperCase(),
-        name: name.trim(),
-        totalQty: parseInt(totalQty, 10),
-        availableQty: item.availableQty,
-        rentedPrice: parseInt(rentedPrice, 10),
-        missingCharge: parseInt(missingCharge, 10),
-        createdAt: item.createdAt,
-        updatedAt: new Date().toISOString(),
-      });
-    } else {
-      const result = await addInventory({
-        code: code.trim().toUpperCase(),
-        name: name.trim(),
-        totalQty: parseInt(totalQty, 10),
-        rentedPrice: parseInt(rentedPrice, 10),
-        missingCharge: parseInt(missingCharge, 10),
-      });
-      if (result.ok) {
-        _onSave(result.data);
-      }
+    const next: Record<string, string> = {};
+    if (!code.trim()) next.code = 'Item code is required';
+    else if (!/^[A-Z]{2,4}-\d{2,4}$/.test(code.trim().toUpperCase())) {
+      next.code = 'Use format like DSH-01 or BWL-04';
     }
-    onClose();
+    if (!name.trim()) next.name = 'Item name is required';
+    const qty = Number(totalQty);
+    if (!totalQty.trim() || !Number.isInteger(qty) || qty < 1) next.totalQty = 'Enter a valid quantity';
+    else if (qty < outOnRent) next.totalQty = `Cannot be below ${outOnRent} pcs out on rent`;
+    const price = Number(rentedPrice);
+    if (!rentedPrice.trim() || !Number.isFinite(price) || price < 1) next.rentedPrice = 'Enter a valid price';
+    const missing = Number(missingCharge);
+    if (!missingCharge.trim() || !Number.isFinite(missing) || missing < 1) {
+      next.missingCharge = 'Enter a valid charge';
+    }
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    setSaving(true);
+    const payload = {
+      code,
+      name,
+      totalQty: qty,
+      rentedPrice: price,
+      missingCharge: missing,
+    };
+    const result = item ? await updateInventory(item.id, payload) : await addInventory(payload);
+    setSaving(false);
+
+    if (result.ok) {
+      toast.success(item ? `${result.data.name} updated` : `${result.data.name} added to inventory`);
+      onClose();
+    } else {
+      setErrors({ form: result.error });
+    }
   };
 
   return (
-    <div className="modal-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal">
-        <div className="modal-header">
-          <h2 className="modal-title">{item ? 'Edit Inventory Item' : 'Add Inventory Item'}</h2>
-          <button className="modal-close" onClick={onClose}><X size={18} /></button>
-        </div>
-        <div className="modal-body">
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label className="form-label" htmlFor="iCode">Item Code *</label>
-            <input
-              id="iCode"
-              type="text"
-              className={`form-input mono ${errors.code ? 'error' : ''}`}
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="DSH-01"
-              style={{
-                fontFamily: "'Plus Jakarta Sans', monospace",
-                letterSpacing: '0.02em',
-                fontWeight: 600,
-                color: 'var(--brand-secondary)',
-              }}
-            />
-            {errors.code && <span className="form-error">{errors.code}</span>}
-            <span className="form-hint">e.g. DSH-01, BWL-04</span>
-          </div>
-
-          <div className="form-group" style={{ marginBottom: '16px' }}>
-            <label className="form-label" htmlFor="iName">Item Name *</label>
-            <input
-              id="iName"
-              type="text"
-              className={`form-input ${errors.name ? 'error' : ''}`}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Full Steel Thali Set"
-            />
-            {errors.name && <span className="form-error">{errors.name}</span>}
-          </div>
-
-          <div className="three-col-grid">
-            <div className="form-group">
-              <label className="form-label" htmlFor="iTotal">Total Quantity</label>
-              <input
-                id="iTotal"
-                type="number"
-                className={`form-input ${errors.totalQty ? 'error' : ''}`}
-                value={totalQty}
-                onChange={(e) => setTotalQty(e.target.value)}
-                min={1}
-              />
-              {errors.totalQty && <span className="form-error">{errors.totalQty}</span>}
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="iPrice">Rented Price (₹/day)</label>
-              <input
-                id="iPrice"
-                type="number"
-                className={`form-input ${errors.rentedPrice ? 'error' : ''}`}
-                value={rentedPrice}
-                onChange={(e) => setRentedPrice(e.target.value)}
-                min={1}
-                inputMode="numeric"
-              />
-              {errors.rentedPrice && <span className="form-error">{errors.rentedPrice}</span>}
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="iMissing">Missing Charge (₹/pc)</label>
-              <input
-                id="iMissing"
-                type="number"
-                className={`form-input ${errors.missingCharge ? 'error' : ''}`}
-                value={missingCharge}
-                onChange={(e) => setMissingCharge(e.target.value)}
-                min={1}
-                inputMode="numeric"
-              />
-              {errors.missingCharge && <span className="form-error">{errors.missingCharge}</span>}
-            </div>
-          </div>
-        </div>
-        <div className="modal-footer">
-          <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" onClick={handleSubmit}>
-            <Plus size={14} />
-            {item ? 'Save Changes' : 'Add Item'}
+    <Modal
+      title={item ? 'Edit Inventory Item' : 'Add Inventory Item'}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Cancel
           </button>
+          <button type="button" className="btn btn-primary" onClick={handleSubmit} disabled={saving}>
+            {saving ? 'Saving…' : item ? 'Save Changes' : 'Add Item'}
+          </button>
+        </>
+      }
+    >
+      <div className="form-group mb-3">
+        <label className="form-label" htmlFor="iCode">Item Code *</label>
+        <input
+          id="iCode"
+          type="text"
+          className={`form-input mono ${errors.code ? 'error' : ''}`}
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          placeholder="DSH-01"
+          autoComplete="off"
+        />
+        {errors.code ? (
+          <span className="form-error">{errors.code}</span>
+        ) : (
+          <span className="form-hint">e.g. DSH-01, BWL-04 — must be unique</span>
+        )}
+      </div>
+
+      <div className="form-group mb-3">
+        <label className="form-label" htmlFor="iName">Item Name *</label>
+        <input
+          id="iName"
+          type="text"
+          className={`form-input ${errors.name ? 'error' : ''}`}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Full Steel Thali Set"
+        />
+        {errors.name && <span className="form-error">{errors.name}</span>}
+      </div>
+
+      <div className="three-col-grid">
+        <div className="form-group">
+          <label className="form-label" htmlFor="iTotal">Total Quantity</label>
+          <input
+            id="iTotal"
+            type="number"
+            className={`form-input ${errors.totalQty ? 'error' : ''}`}
+            value={totalQty}
+            onChange={(e) => setTotalQty(e.target.value)}
+            min={1}
+            inputMode="numeric"
+          />
+          {errors.totalQty ? (
+            <span className="form-error">{errors.totalQty}</span>
+          ) : (
+            item && <span className="form-hint">{outOnRent} pcs out on rent</span>
+          )}
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="iPrice">Rented Price (₹/day)</label>
+          <input
+            id="iPrice"
+            type="number"
+            className={`form-input ${errors.rentedPrice ? 'error' : ''}`}
+            value={rentedPrice}
+            onChange={(e) => setRentedPrice(e.target.value)}
+            min={1}
+            inputMode="numeric"
+          />
+          {errors.rentedPrice && <span className="form-error">{errors.rentedPrice}</span>}
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="iMissing">Missing Charge (₹/pc)</label>
+          <input
+            id="iMissing"
+            type="number"
+            className={`form-input ${errors.missingCharge ? 'error' : ''}`}
+            value={missingCharge}
+            onChange={(e) => setMissingCharge(e.target.value)}
+            min={1}
+            inputMode="numeric"
+          />
+          {errors.missingCharge && <span className="form-error">{errors.missingCharge}</span>}
         </div>
       </div>
-    </div>
+
+      {errors.form && (
+        <div className="form-error mt-3" role="alert">
+          {errors.form}
+        </div>
+      )}
+    </Modal>
   );
 }

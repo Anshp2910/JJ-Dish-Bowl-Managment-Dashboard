@@ -197,7 +197,6 @@ export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: Dash
                     tickFormatter={(v: number) => `₹${Math.round(v / 1000)}k`}
                   />
                   <Tooltip
-                    formatter={(value: number) => [formatCurrency(value), '']}
                     contentStyle={{
                       background: '#FFFFFF',
                       border: '1px solid #E7E5E4',
