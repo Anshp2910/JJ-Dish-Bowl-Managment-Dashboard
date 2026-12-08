@@ -139,9 +139,7 @@ export function buildInvoiceHtml(order: RentalOrder): string {
 
 /** Per-piece daily rent for a row, derived from the persisted order totals. */
 function unitPrice(order: RentalOrder, item: RentalOrder['items'][number]): number {
-  const base = order.baseRentalTotal;
-  if (base <= 0 || order.durationDays <= 0) return 0;
-  const qtySum = order.items.reduce((sum, i) => sum + i.rentedQty, 0);
+  if (order.baseRentalTotal <= 0 || order.durationDays <= 0) return 0;
   // exact per-item rate is not persisted; derive from the blended row total
   return Math.round((rentalRowTotal(order, item) / item.rentedQty / order.durationDays) * 100) / 100 || 0;
 }

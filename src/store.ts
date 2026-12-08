@@ -222,10 +222,12 @@ export function createOrder(
 
   let baseRentalTotal = 0;
   const orderItems = input.items.map((item) => {
-    const rowTotal = item.rentedQty * (getInventoryItem(item.inventoryId)?.rentedPrice || 0) * durationDays;
+    const rentedPrice = getInventoryItem(item.inventoryId)?.rentedPrice || 0;
+    const rowTotal = item.rentedQty * rentedPrice * durationDays;
     baseRentalTotal += rowTotal;
     return {
       ...item,
+      rentedPrice,
       addedMissingCharge: 0,
     };
   });
