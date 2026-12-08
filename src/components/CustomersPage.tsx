@@ -1,22 +1,18 @@
-import { useState, useMemo, useEffect } from 'react';
-import { X, Plus, Phone, MapPin, Eye, Trash2, Edit2 } from 'lucide-react';
-import { formatCurrency, getInitials, formatDate } from '../lib/utils';
-import {
-  getCustomerSummaries,
-  getCustomer,
-  addCustomer,
-  updateCustomer,
-  deleteCustomer,
-  getOrders,
-  getLossLog,
-} from '../store';
-import type { Customer, CustomerSummary, LossLogEntry, RentalOrder } from '../types';
-
-interface CustomersPageProps {
-  state: ReturnType<typeof import('../store').getState>;
-}
-
-export default function CustomersPage({ state: _state }: CustomersPageProps) {
+import { useState, useMemo, useEffect } from 'react';
+import { X, Plus, Phone, MapPin, Eye, Trash2, Edit2 } from 'lucide-react';
+import { formatCurrency, getInitials, formatDate } from '../lib/utils';
+import {
+  getCustomerSummaries,
+  getCustomer,
+  addCustomer,
+  updateCustomer,
+  deleteCustomer,
+  getOrders,
+  getLossLog,
+} from '../store';
+import type { Customer, CustomerSummary, LossLogEntry, RentalOrder } from '../types';
+
+export default function CustomersPage() {
   const [search, setSearch] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
