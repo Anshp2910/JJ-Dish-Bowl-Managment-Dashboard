@@ -2,9 +2,9 @@ import { useState, useMemo } from 'react';
 import { X, Plus } from 'lucide-react';
 import { formatCurrency, parseCurrency, generateOrderNo, getInitials } from '../../lib/utils';
 import {
-  getCustomer,
   addCustomer,
   createOrder,
+  getCustomer,
   getInventorySummaries,
   getState,
 } from '../../store';
@@ -68,18 +68,14 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
   }, [customerSearch]);
 
   const availableInventory = useMemo(() => {
-    const all = getState().inventory;
-    let list = all;
+    let list = getInventorySummaries();
     if (inventorySearch.trim()) {
       const q = inventorySearch.toLowerCase();
-      list = all.filter(
-        (i: InventoryItem) => i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q),
+      list = list.filter(
+        (s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q),
       );
     }
-    return list.map((i: InventoryItem) => ({
-      ...i,
-      summary: getInventorySummaries().find((s: { id: string }) => s.id === i.id),
-    }));
+    return list;
   }, [inventorySearch]);
 
   const selectedCustomer = useMemo(() => {
@@ -96,7 +92,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
   const advanceAmount = useMemo(() => parseCurrency(advancePaid), [advancePaid]);
   const balanceDue = useMemo(() => Math.max(0, totalRentalPrice - advanceAmount), [totalRentalPrice, advanceAmount]);
 
-  const handleAddItem = (item: InventoryItem) => {
+  const handleAddItem = async (item: InventoryItem) => {
     const summary = getInventorySummaries().find((s) => s.id === item.id);
     if (summary && selectedItems.some((s) => s.inventoryId === item.id)) return;
     const newItem: SelectedItem = {
@@ -110,7 +106,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
       days,
       rowTotal: item.rentedPrice * 1 * days,
     };
-    setSelectedItems([...selectedItems, newItem]);
+    setSelectedItems((prev) => [...prev, newItem]);
   };
 
   const handleUpdateRentedQty = (inventoryId: string, qty: number) => {
@@ -132,7 +128,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
     }
   };
 
-  const getCustomerForOrder = (): Customer | null => {
+  const getCustomerForOrder = async (): Promise<Customer | null> => {
     if (isNewCustomer) {
       if (!newCustomerName.trim() || !newCustomerPhone.trim()) return null;
       const existing = customers.find((c: Customer) => c.phone === newCustomerPhone.trim());
@@ -144,7 +140,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
         setNewCustomerAddress('');
         return existing;
       }
-      const newCust = addCustomer({
+      const newCust = await addCustomer({
         name: newCustomerName.trim(),
         phone: newCustomerPhone.trim(),
         address: newCustomerAddress.trim() || 'TBD',
@@ -156,13 +152,13 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
     return cust;
   };
 
-  const handleSubmit = () => {
-    const customer = getCustomerForOrder();
+  const handleSubmit = async () => {
+    const customer = await getCustomerForOrder();
     if (!customer) return;
     if (selectedItems.length === 0) return;
     if (!deliveryAddress.trim()) return;
 
-    void createOrder({
+    await createOrder({
       customerId: customer.id,
       customerName: customer.name,
       customerPhone: customer.phone,
@@ -395,13 +391,13 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
             </div>
 
             <div className="order-items-list">
-              {availableInventory.map((item: InventoryItem) => {
+              {availableInventory.map((item) => {
                 const selected = selectedItems.some((s) => s.inventoryId === item.id);
                 return (
                   <div
                     key={item.id}
                     className={`order-item-row ${selected ? 'selected' : ''}`}
-                    onClick={() => selected ? null : handleAddItem(item)}
+                    onClick={() => selected ? null : void handleAddItem(item)}
                   >
                     <div className="order-item-check">
                       {selected && <Plus size={12} style={{ transform: 'rotate(45deg)' }} />}

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import SidebarLayout from './components/SidebarLayout';
 import Dashboard from './components/Dashboard';
 import {
@@ -8,6 +8,7 @@ import {
   getMonthlyRevenue,
   getState,
   resetState,
+  init,
 } from './store';
 
 export type Page = 'dashboard' | 'customers' | 'inventory' | 'orders';
@@ -37,11 +38,19 @@ function LoadingPane() {
 
 function App() {
   const [currentPage, setCurrentPage] = useState<Page>('dashboard');
+  const [kpiData, setKpiData] = useState<ReturnType<typeof getDashboardKPIs> extends Promise<infer T> ? T : never>();
+  const [topRented, setTopRented] = useState<ReturnType<typeof getTopRentedItems> extends Promise<infer T> ? T : never>();
+  const [monthlyRevenue, setMonthlyRevenue] = useState<ReturnType<typeof getMonthlyRevenue> extends Promise<infer T> ? T : never>();
 
-  const kpiData = useMemo(() => getDashboardKPIs(), []);
+  useEffect(() => {
+    void init().then(() => {
+      getDashboardKPIs().then(setKpiData).catch(() => {});
+      getTopRentedItems().then(setTopRented).catch(() => {});
+      getMonthlyRevenue().then(setMonthlyRevenue).catch(() => {});
+    });
+  }, []);
+
   const orderList = useMemo(() => getOrderListViewItems(), []);
-  const topRented = useMemo(() => getTopRentedItems(), []);
-  const monthlyRevenue = useMemo(() => getMonthlyRevenue(), []);
   const state = useMemo(() => getState(), []);
 
   return (

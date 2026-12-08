@@ -1,14 +1,18 @@
 // ===========================
-// Core Data Types
+// Core Data Types — Jay Jalaram Rentals
 // ===========================
 
 export interface InventoryItem {
   id: string;
   code: string;
   name: string;
+  /** Total pieces owned by the godown (never changes on rental movement). */
   totalQty: number;
+  /** Pieces physically in the godown right now. */
   availableQty: number;
+  /** Daily rent per piece, in ₹. */
   rentedPrice: number;
+  /** Replacement penalty per missing/broken piece, in ₹. */
   missingCharge: number;
   createdAt: string;
   updatedAt: string;
@@ -17,6 +21,7 @@ export interface InventoryItem {
 export interface Customer {
   id: string;
   name: string;
+  /** Normalised 10-digit Indian mobile number. */
   phone: string;
   address: string;
   createdAt: string;
@@ -25,7 +30,6 @@ export interface Customer {
 
 export type OrderStatus =
   | 'BOOKED'
-  | 'DISPATCHED'
   | 'OUT_FOR_DELIVERY'
   | 'RETURN_INSPECTION'
   | 'RETURNED_UNPAID'
@@ -62,6 +66,7 @@ export interface RentalOrder {
   grandTotal: number;
   advancePaid: number;
   balanceDue: number;
+  settledAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -122,8 +127,10 @@ export interface InventorySummary {
 export interface OrderListViewItem {
   id: string;
   orderNo: string;
+  customerId: string;
   customerName: string;
   customerPhone: string;
+  customerAddress: string;
   orderDate: string;
   returnDate: string;
   durationDays: number;
@@ -131,6 +138,7 @@ export interface OrderListViewItem {
   baseTotal: number;
   missingDamageExtra: number;
   grandTotal: number;
+  balanceDue: number;
   status: OrderStatus;
   statusLabel: string;
   createdAt: string;

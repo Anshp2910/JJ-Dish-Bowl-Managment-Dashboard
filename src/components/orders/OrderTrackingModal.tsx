@@ -42,6 +42,17 @@ export default function OrderTrackingModal({ order: orderView, onClose }: OrderT
     }
     return initial;
   });
+  const lossLog = useMemo(() => {
+    try {
+      return getLossLog();
+    } catch {
+      return [];
+    }
+  }, []);
+  const filteredLossLog = useMemo(() => {
+    if (!lossLog) return [];
+    return lossLog.filter((l: LossLogEntry) => l.orderNo === orderView.orderNo).sort((a: LossLogEntry, b: LossLogEntry) => b.recordedAt.localeCompare(a.recordedAt));
+  }, [lossLog, orderView.orderNo]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmReturnAck, setConfirmReturnAck] = useState(false);
 
@@ -90,13 +101,12 @@ export default function OrderTrackingModal({ order: orderView, onClose }: OrderT
       inventoryId,
       returnedGoodQty,
     }));
-    confirmReturn(currentOrder.id, details);
+    await confirmReturn(currentOrder.id, details);
     setIsSubmitting(false);
     setConfirmReturnAck(false);
     window.location.reload();
   };
 
-  
 
   if (!currentOrder) {
     return (
@@ -195,8 +205,8 @@ export default function OrderTrackingModal({ order: orderView, onClose }: OrderT
                     <th className="text-center">Rented Qty</th>
                     <th className="text-center">Returned Good Qty</th>
                     <th className="text-center">Missing / Damaged Qty</th>
-                    <th className="text-right">Missing Charge Rate (₹/pc)</th>
-                    <th className="text-right">Added Missing Charge (₹)</th>
+                    <th className="text-right">Missing Charge Rate ( ₹/pc)</th>
+                    <th className="text-right">Added Missing Charge ( ₹)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -316,7 +326,32 @@ export default function OrderTrackingModal({ order: orderView, onClose }: OrderT
           </div>
 
           {/* Change log — missing items */}
-          {(() => { const log = getLossLog().filter((l: LossLogEntry) => l.orderNo === currentOrder.orderNo).sort((a: LossLogEntry, b: LossLogEntry) => b.recordedAt.localeCompare(a.recordedAt)); return log.length > 0 ? ( <div className="card" style={{ marginTop: '20px' }}> <div className="card-header"> <h3 className="card-title">Recorded Loss Log</h3> <span className="badge badge-kumkum">{log.length} entries</span> </div> <div style={{ padding: '0 16px' }}> {log.map((entry: LossLogEntry) => ( <div key={entry.id} className="history-item" style={{ marginBottom: '8px' }}> <div className="history-item-header"> <span className="history-item-order-no">{entry.orderNo}</span> <span className="history-item-date">{formatDate(entry.recordedAt)}</span> </div> <div className="history-item-details"> <div className="history-item-row"> <strong>{entry.itemCode}</strong> — {entry.itemName} </div> <div className="history-item-row"> Missing: <strong>{entry.missingQty} pcs</strong> × ₹{entry.missingChargeRate} = <strong>{formatCurrency(entry.totalLossAmount)}</strong> </div> </div> </div> ))} </div> </div> ) : null; })()}
+          {filteredLossLog.length > 0 ? (
+            <div className="card" style={{ marginTop: '20px' }}>
+              <div className="card-header">
+                <h3 className="card-title">Recorded Loss Log</h3>
+                <span className="badge badge-kumkum">{filteredLossLog.length} entries</span>
+              </div>
+              <div style={{ padding: '0 16px' }}>
+                {filteredLossLog.map((entry: LossLogEntry) => (
+                  <div key={entry.id} className="history-item" style={{ marginBottom: '8px' }}>
+                    <div className="history-item-header">
+                      <span className="history-item-order-no">{entry.orderNo}</span>
+                      <span className="history-item-date">{formatDate(entry.recordedAt)}</span>
+                    </div>
+                    <div className="history-item-details">
+                      <div className="history-item-row">
+                        <strong>{entry.itemCode}</strong> — {entry.itemName}
+                      </div>
+                      <div className="history-item-row">
+                        Missing: <strong>{entry.missingQty} pcs</strong> × ₹{entry.missingChargeRate} = <strong>{formatCurrency(entry.totalLossAmount)}</strong>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
 
         <div

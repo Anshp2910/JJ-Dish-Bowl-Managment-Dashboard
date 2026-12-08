@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { X, Plus, Edit2, Trash2, AlertTriangle, Package, Search } from 'lucide-react';
 import { formatCurrency } from '../lib/utils';
 import {
@@ -10,7 +10,7 @@ import {
   deleteInventory,
   getOrders,
 } from '../store';
-import type { InventoryItem } from '../types';
+import type { InventoryItem, InventorySummary } from '../types';
 
 interface InventoryPageProps {
   state: ReturnType<typeof import('../store').getState>;
@@ -21,7 +21,11 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
 
-  const summaries = useMemo(() => getInventorySummaries(), []);
+  const [summaries, setSummaries] = useState<InventorySummary[]>([]);
+
+  useEffect(() => {
+    setSummaries(getInventorySummaries());
+  }, []);
 
   const filtered = useMemo(() => {
     if (!search.trim()) return summaries;
@@ -40,6 +44,7 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
 
   const _onSave = (i: InventoryItem) => {
     handleAddItem(i);
+    setSummaries(getInventorySummaries());
   };
 
   const handleEditItem = (item: InventoryItem) => {
@@ -47,18 +52,18 @@ export default function InventoryPage({ state: _state }: InventoryPageProps) {
     setAddModalOpen(true);
   };
 
-  const handleDeleteItem = (id: string) => {
+  const handleDeleteItem = async (id: string) => {
     const item = getInventoryItem(id);
     if (!item) return;
-    const inUse = getOrders().some(
-      (o) => o.status !== 'SETTLED' && o.items.some((i) => i.inventoryId === id),
-    );
+    const orders = getOrders();
+    const inUse = orders.some((o) => o.status !== 'SETTLED' && o.items.some((i) => i.inventoryId === id));
     if (inUse) {
       alert(`Cannot delete "${item.name}" — it is currently out on an active order.`);
       return;
     }
     if (window.confirm(`Delete "${item.name}" (${item.code})? This cannot be undone.`)) {
-      deleteInventory(id);
+      await deleteInventory(id);
+      setSummaries(getInventorySummaries());
     }
   };
 
@@ -236,10 +241,10 @@ function InventoryModal({
     return Object.keys(errs).length === 0;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!validate()) return;
     if (item) {
-      updateInventory(item.id, {
+      await updateInventory(item.id, {
         code: code.trim().toUpperCase(),
         name: name.trim(),
         totalQty: parseInt(totalQty, 10),
@@ -258,7 +263,7 @@ function InventoryModal({
         updatedAt: new Date().toISOString(),
       });
     } else {
-      const newItem = addInventory({
+      const newItem = await addInventory({
         code: code.trim().toUpperCase(),
         name: name.trim(),
         totalQty: parseInt(totalQty, 10),
