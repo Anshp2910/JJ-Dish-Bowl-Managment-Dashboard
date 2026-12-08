@@ -55,11 +55,13 @@ let storeVersion = 0;
 let connection: 'connecting' | 'online' | 'offline' = 'connecting';
 
 function seedState(): StoreState {
+  const customers = buildSeedCustomers();
+  const orders = buildSeedOrders();
   return {
-    inventory: seedInventory,
-    customers: seedCustomers,
-    orders: seedOrders,
-    lossLog: seedLossLog,
+    inventory: buildSeedInventory(orders),
+    customers,
+    orders,
+    lossLog: buildSeedLossLog(orders),
   };
 }
 
