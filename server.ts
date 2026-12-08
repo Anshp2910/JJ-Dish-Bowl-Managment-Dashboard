@@ -7,14 +7,15 @@
 import express from 'express';
 import cors from 'cors';
 import { Pool } from 'pg';
+import 'dotenv/config';
 import {
+  buildSeedOrders,
   buildSeedInventory,
   buildSeedCustomers,
-  buildSeedOrders,
   buildSeedLossLog,
 } from './src/seed';
-import { generateOrderNo, rentalDaysBetween } from './src/lib/utils';
-import type { InventoryItem, Customer, RentalOrder, OrderItem, OrderStatus } from './src/types';
+import { generateOrderNo, rentalDaysBetween } from './src/lib/utils.ts';
+import type { InventoryItem, Customer, RentalOrder, OrderItem, OrderStatus } from './src/types.ts';
 
 const app = express();
 app.use(cors());
@@ -164,7 +165,7 @@ async function mapOrder(r: OrderRow): Promise<RentalOrder> {
   };
 }
 
-const LIVE_STATUSES = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE'];
+const LIVE_STATUSES = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE', 'DISPATCHED'];
 
 // ----------------------------
 // Inventory
@@ -333,7 +334,7 @@ app.get('/api/orders/:id', async (req, res) => {
 
 app.post('/api/orders', async (req, res) => {
   const body = req.body ?? {};
-  const { customerId, customerName, customerPhone, customerAddress, orderDate, returnDate, advancePaid } = body;
+  const { customerId, customerAddress, orderDate, returnDate, advancePaid, orderNo: suppliedOrderNo } = body;
   const items: Array<{ inventoryId: string; rentedQty: number }> = Array.isArray(body.items) ? body.items : [];
 
   if (!customerId || !orderDate || !returnDate || items.length === 0) {
@@ -381,7 +382,7 @@ app.post('/api/orders', async (req, res) => {
     });
   }
 
-  const orderNo = String(body.orderNo ?? '').trim().toUpperCase() ||
+  const orderNo = String(suppliedOrderNo ?? '').trim().toUpperCase() ||
     generateOrderNo((await query<{ order_no: string }>('SELECT order_no FROM orders')).map((r) => r.order_no));
   const clash = await query('SELECT 1 FROM orders WHERE order_no = $1 LIMIT 1', [orderNo]);
   if (clash.length > 0) return res.status(409).json({ error: `Order number ${orderNo} is already used` });
@@ -619,7 +620,7 @@ app.get('/api/dashboard', async (_req, res) => {
   }
   res.json({
     totalRevenue: orders.reduce((s, o) => s + Number(o.grand_total), 0),
-    activeOrdersOut: orders.filter((o) => o.status === 'BOOKED' || o.status === 'OUT_FOR_DELIVERY').length,
+    activeOrdersOut: orders.filter((o) => o.status === 'BOOKED' || o.status === 'OUT_FOR_DELIVERY' || o.status === 'DISPATCHED').length,
     pendingBalanceDues: orders
       .filter((o) => o.status !== 'SETTLED')
       .reduce((s, o) => s + Number(o.balance_due), 0),

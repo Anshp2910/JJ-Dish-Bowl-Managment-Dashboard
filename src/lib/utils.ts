@@ -108,6 +108,12 @@ export function todayDateInputValue(): string {
   return new Date().toISOString().split('T')[0];
 }
 
+export function isoDaysFromToday(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString();
+}
+
 export function debounce<T extends (...args: unknown[]) => unknown>(
   fn: T,
   delay: number,
