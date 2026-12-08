@@ -15,6 +15,7 @@ import {
   Search,
 } from 'lucide-react';
 import { formatCurrency, formatDate, formatPhone, getInitials, isValidPhone } from '../lib/utils';
+import { getStatusLabel, getStatusBadgeVariant } from '../lib/status';
 import {
   useStoreData,
   getCustomerSummaries,
@@ -24,8 +25,6 @@ import {
   addCustomer,
   updateCustomer,
   deleteCustomer,
-  getStatusLabel,
-  getStatusBadgeVariant,
 } from '../store';
 import { useToast } from '../lib/toast';
 import Modal from './ui/Modal';

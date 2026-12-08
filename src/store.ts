@@ -28,6 +28,7 @@ import {
   buildSeedOrders,
   buildSeedLossLog,
 } from './seed';
+import { getStatusLabel, getStatusBadgeVariant } from './lib/status';
 
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -212,15 +213,7 @@ function requireOnline(): Result<never> | null {
 // Status helpers
 // ===========================
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  BOOKED: 'Booked',
-  DISPATCHED: 'Dispatched / Out',
-  OUT_FOR_DELIVERY: 'Out for Delivery',
-  RETURN_INSPECTION: 'Return Inspection',
-  RETURNED_UNPAID: 'Returned (Unpaid)',
-  SETTLED: 'Settled',
-  OVERDUE: 'Overdue',
-};
+export { getStatusLabel, getStatusBadgeVariant };
 
 /** Stored status, with a derived OVERDUE when a live order has passed its return date. */
 export function getEffectiveStatus(order: RentalOrder): OrderStatus {
@@ -230,25 +223,6 @@ export function getEffectiveStatus(order: RentalOrder): OrderStatus {
     if (new Date(order.returnDate) < today) return 'OVERDUE';
   }
   return order.status;
-}
-
-export function getStatusLabel(status: OrderStatus): string {
-  return STATUS_LABELS[status];
-}
-
-export function getStatusBadgeVariant(
-  status: OrderStatus,
-): 'terracotta' | 'peacock' | 'gold' | 'kumkum' | 'saffron' | 'outline' {
-  const variants: Record<OrderStatus, 'terracotta' | 'peacock' | 'gold' | 'kumkum' | 'saffron' | 'outline'> = {
-    BOOKED: 'gold',
-    DISPATCHED: 'terracotta',
-    OUT_FOR_DELIVERY: 'terracotta',
-    RETURN_INSPECTION: 'saffron',
-    RETURNED_UNPAID: 'kumkum',
-    SETTLED: 'peacock',
-    OVERDUE: 'kumkum',
-  };
-  return variants[status];
 }
 
 // ===========================

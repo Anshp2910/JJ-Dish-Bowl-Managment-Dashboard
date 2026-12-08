@@ -1,5 +1,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { query } from '../../../../api-utils/db';
+import { Pool } from 'pg';
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+});
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { id } = req.query;
@@ -8,13 +13,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     if (method === 'PATCH') {
       const { code, name, totalQty, rentedPrice, missingCharge } = req.body ?? {};
-      const current = await query<any>('SELECT * FROM public.inventory WHERE id = $1', [id]);
-      if (current.length === 0) return res.status(404).json({ error: 'Not found' });
-      const currentRow = current[0];
+      const current = await pool.query('SELECT * FROM public.inventory WHERE id = $1', [id]);
+      if (current.rowCount === 0) return res.status(404).json({ error: 'Not found' });
+      const currentRow = current.rows[0];
 
       if (code !== undefined) {
-        const clash = await query('SELECT 1 FROM public.inventory WHERE UPPER(code) = UPPER($1) AND id <> $2 LIMIT 1', [code, id]);
-        if (clash.length > 0) return res.status(409).json({ error: `Item code ${code} already exists` });
+        const clash = await pool.query('SELECT 1 FROM public.inventory WHERE UPPER(code) = UPPER($1) AND id <> $2 LIMIT 1', [code, id]);
+        if (clash.rowCount > 0) return res.status(409).json({ error: `Item code ${code} already exists` });
       }
       if (totalQty !== undefined) {
         const outOnRent = Number(currentRow.total_qty) - Number(currentRow.available_qty);
@@ -41,18 +46,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (sets.length === 0) return res.status(400).json({ error: 'No fields to update' });
       push('updated_at', new Date().toISOString());
       params.push(id);
-      await query(`UPDATE public.inventory SET ${sets.join(', ')} WHERE id = $${params.length}`, params);
-      const row = await query<any>('SELECT * FROM public.inventory WHERE id = $1', [id]);
-      res.json(mapInventory(row[0]));
+      await pool.query(`UPDATE public.inventory SET ${sets.join(', ')} WHERE id = $${params.length}`, params);
+      const row = await pool.query('SELECT * FROM public.inventory WHERE id = $1', [id]);
+      res.json(mapInventory(row.rows[0]));
     } else if (method === 'DELETE') {
-      const inUse = await query(
+      const inUse = await pool.query(
         `SELECT 1 FROM public.orders WHERE status = ANY($1) AND id IN (
            SELECT order_id FROM public.order_items WHERE inventory_id = $2
          ) LIMIT 1`,
         [['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE', 'DISPATCHED'], id],
       );
-      if (inUse.length > 0) return res.status(409).json({ error: 'Item is out on an active order' });
-      await query('DELETE FROM public.inventory WHERE id = $1', [id]);
+      if (inUse.rowCount > 0) return res.status(409).json({ error: 'Item is out on an active order' });
+      await pool.query('DELETE FROM public.inventory WHERE id = $1', [id]);
       res.json({ ok: true });
     } else {
       res.setHeader('Allow', ['PATCH', 'DELETE']);

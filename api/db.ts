@@ -4,7 +4,6 @@ let pool: Pool | null = null;
 
 export function getPool(): Pool {
   if (!pool) {
-    // Use Prisma Postgres - DATABASE_URL is set by Vercel integration
     const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.PRISMA_DATABASE_URL;
     if (!connectionString) {
       throw new Error('No database connection string found. Make sure Prisma Postgres is connected.');

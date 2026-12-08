@@ -21,8 +21,6 @@ function check(name, condition, detail = '') {
   return ok;
 }
 
-const money = (s) => Number(String(s).replace(/[^\d]/g, ''));
-
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 let stage = 'start';
@@ -32,7 +30,11 @@ process.on('uncaughtException', async (error) => {
   process.exit(1);
 });
 page.on('console', (msg) => {
-  if (msg.type() === 'error') consoleErrors.push(msg.text());
+  if (msg.type() !== 'error') return;
+  const text = msg.text();
+  // Expected: blocked webfonts (offline sandbox) + the deliberate 409 delete-guard test
+  if (text.includes('ERR_FAILED') || text.includes('409')) return;
+  consoleErrors.push(text);
 });
 page.on('pageerror', (err) => consoleErrors.push(`PAGEERROR: ${err.message}`));
 // The sandbox has no external network — block webfonts so screenshots don't hang on font loading.
@@ -200,10 +202,10 @@ const steps = await page.locator('.timeline-step-label').allTextContents();
 check('Tracking: 4-step timeline', steps.length === 4, steps.join(' | '));
 
 // Booked → Out
-await clickText('Mark Dispatched / Out');
+await clickText('Mark Out for Delivery');
 await page.waitForTimeout(1500);
 let footerBadge = await page.locator('.modal-footer .badge').first().textContent();
-check('Tracking: advanced to Dispatched / Out', footerBadge.includes('Dispatched'), footerBadge);
+check('Tracking: advanced to Out for Delivery', footerBadge.includes('Out for Delivery'), footerBadge);
 
 // Out → Return Inspection
 await clickText('Move to Return Inspection');
@@ -376,9 +378,12 @@ await page.setViewportSize({ width: 375, height: 900 });
 await page.waitForTimeout(400);
 const mobileBtn = await page.evaluate(() => {
   const btn = document.querySelector('.mobile-menu-btn');
-  return btn ? getComputedStyle(btn).display : 'missing';
+  if (!btn) return 'missing';
+  const cs = getComputedStyle(btn);
+  // inline-flex blockifies to flex as a flex-item — anything but 'none' is visible
+  return cs.display === 'none' ? 'hidden' : `visible (${cs.display})`;
 });
-check('Responsive [mobile]: hamburger menu visible', mobileBtn === 'inline-flex', mobileBtn);
+check('Responsive [mobile]: hamburger menu visible', mobileBtn.startsWith('visible'), mobileBtn);
 await page.screenshot({ path: `${SHOTS}/10-mobile.png`, fullPage: false });
 
 // ================================================================

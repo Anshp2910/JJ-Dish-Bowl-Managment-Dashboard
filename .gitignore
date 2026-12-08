@@ -30,3 +30,7 @@ lerna-debug.log*
 .env.*
 !.env.example
 .env*
+
+# Verification artifacts
+.verify
+/archive
