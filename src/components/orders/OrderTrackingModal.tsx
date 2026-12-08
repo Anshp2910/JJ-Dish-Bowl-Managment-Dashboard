@@ -19,13 +19,13 @@ import {
   useStoreData,
   getOrder,
   getLossLog,
-  getStatusLabel,
   advanceOrderStatus,
   confirmReturn,
   settleOrder,
 } from '../../store';
 import { useToast } from '../../lib/toast';
 import Modal from '../ui/Modal';
+import { getStatusLabel } from '../../lib/status';
 import type { LossLogEntry, OrderItem, OrderStatus } from '../../types';
 
 interface OrderTrackingModalProps {
@@ -49,7 +49,6 @@ function stepIndexOf(status: OrderStatus): number {
       return 0;
     case 'OUT_FOR_DELIVERY':
     case 'OVERDUE':
-    case 'DISPATCHED':
       return 1;
     case 'RETURN_INSPECTION':
     case 'RETURNED_UNPAID':
@@ -183,7 +182,7 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
 
   const primaryLabel =
     order.status === 'BOOKED'
-      ? 'Mark Dispatched / Out'
+      ? 'Mark Out for Delivery'
       : order.status === 'OUT_FOR_DELIVERY' || order.status === 'OVERDUE'
         ? 'Move to Return Inspection'
         : order.status === 'RETURN_INSPECTION'

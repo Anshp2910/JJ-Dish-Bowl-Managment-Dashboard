@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { query } from '../../api-utils/db';
+import { query } from './db';
 
 function isoDaysFromToday(days: number): string {
   const d = new Date();

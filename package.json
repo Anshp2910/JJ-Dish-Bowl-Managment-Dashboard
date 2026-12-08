@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "server": "tsx server.ts",
     "api": "tsx server.ts",
-    "dev:api": "tsx watch server.ts"
+    "dev:api": "tsx watch server.ts",
+    "mock:api": "tsx scripts/mock-api.mjs",
+    "verify:e2e": "node scripts/e2e-verify.mjs"
   },
   "dependencies": {
     "cors": "^2.8.6",

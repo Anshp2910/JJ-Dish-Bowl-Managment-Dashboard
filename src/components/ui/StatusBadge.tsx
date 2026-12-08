@@ -2,7 +2,7 @@
 // Order status badge
 // ===========================
 
-import { getStatusBadgeVariant, getStatusLabel } from '../../store';
+import { getStatusBadgeVariant, getStatusLabel } from '../../lib/status';
 import type { OrderStatus } from '../../types';
 
 export default function StatusBadge({
