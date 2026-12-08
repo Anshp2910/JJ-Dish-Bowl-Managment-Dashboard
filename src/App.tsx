@@ -9,6 +9,8 @@ import OrdersPage from './components/OrdersPage';
 import CustomersPage from './components/CustomersPage';
 import InventoryPage from './components/InventoryPage';
 import NewOrderModal from './components/orders/NewOrderModal';
+import OrderTrackingModal from './components/orders/OrderTrackingModal';
+import OrderBillModal from './components/orders/OrderBillModal';
 import { ToastProvider, useToast } from './lib/toast';
 import { init, resetState } from './store';
 
@@ -43,6 +45,8 @@ function useHashRouter(): [Page, (page: Page) => void] {
 function AppShell() {
   const [currentPage, navigate] = useHashRouter();
   const [newOrderOpen, setNewOrderOpen] = useState(false);
+  const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
+  const [billOrderId, setBillOrderId] = useState<string | null>(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -50,9 +54,11 @@ function AppShell() {
   }, []);
 
   const openNewOrder = useCallback(() => setNewOrderOpen(true), []);
+  const trackOrder = useCallback((orderId: string) => setTrackingOrderId(orderId), []);
+  const viewBill = useCallback((orderId: string) => setBillOrderId(orderId), []);
 
-  const handleReset = useCallback(() => {
-    resetState();
+  const handleReset = useCallback(async () => {
+    await resetState();
     toast.info('Data refreshed', 'Showing the latest data from the server.');
   }, [toast]);
 
@@ -66,22 +72,31 @@ function AppShell() {
       <div className="workspace-content">
         {currentPage === 'dashboard' && (
           <Dashboard
-            onTrackOrder={() => {}}
-            onViewBill={() => {}}
+            onTrackOrder={trackOrder}
+            onViewBill={viewBill}
             onNewOrder={openNewOrder}
           />
         )}
         {currentPage === 'orders' && (
-          <OrdersPage
-            onTrackOrder={() => {}}
-            onViewBill={() => {}}
-          />
+          <OrdersPage onTrackOrder={trackOrder} onViewBill={viewBill} />
         )}
         {currentPage === 'customers' && <CustomersPage />}
         {currentPage === 'inventory' && <InventoryPage />}
       </div>
 
       {newOrderOpen && <NewOrderModal onClose={() => setNewOrderOpen(false)} />}
+
+      {trackingOrderId && (
+        <OrderTrackingModal
+          orderId={trackingOrderId}
+          onClose={() => setTrackingOrderId(null)}
+          onViewBill={viewBill}
+        />
+      )}
+
+      {billOrderId && (
+        <OrderBillModal orderId={billOrderId} onClose={() => setBillOrderId(null)} />
+      )}
     </SidebarLayout>
   );
 }

@@ -72,10 +72,20 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
   const currentStep = order ? stepIndexOf(order.status) : 0;
   const awaitingSettlement = order?.status === 'RETURNED_UNPAID';
 
+  // Pre-confirmation the audit inputs are editable and default to the full
+  // rented quantity; afterwards they reflect the inspected (persisted) counts.
+  const isAuditable =
+    order?.status === 'OUT_FOR_DELIVERY' ||
+    order?.status === 'RETURN_INSPECTION' ||
+    order?.status === 'OVERDUE';
+
   const rows = useMemo(() => {
     if (!order) return [];
     return order.items.map((item) => {
-      const returnedGood = edits[item.inventoryId] ?? item.returnedGoodQty;
+      // Pre-confirmation the audit input defaults to the full rented qty;
+      // after confirmation it reflects the inspected (persisted) count.
+      const defaultReturned = isAuditable ? item.rentedQty : item.returnedGoodQty;
+      const returnedGood = edits[item.inventoryId] ?? defaultReturned;
       const missingQty = Math.max(0, item.rentedQty - returnedGood);
       return {
         item,
@@ -84,14 +94,10 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
         addedCharge: missingQty * item.missingChargeRate,
       };
     });
-  }, [order, edits]);
+  }, [order, edits, isAuditable]);
 
   // Pre-confirm: totals are computed live from the return audit inputs.
   // Post-confirm: totals come from the persisted order.
-  const isAuditable =
-    order?.status === 'OUT_FOR_DELIVERY' ||
-    order?.status === 'RETURN_INSPECTION' ||
-    order?.status === 'OVERDUE';
   const missingTotal = isAuditable
     ? rows.reduce((sum, r) => sum + r.addedCharge, 0)
     : (order?.missingDamageTotal ?? 0);
@@ -129,9 +135,11 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
       setBusy(true);
       const result = await confirmReturn(
         order.id,
-        order.items.map((item) => ({
-          inventoryId: item.inventoryId,
-          returnedGoodQty: edits[item.inventoryId] ?? item.returnedGoodQty,
+        // Send the same quantities the audit table displays (unedited rows
+        // default to the full rented quantity pre-confirmation).
+        rows.map((r) => ({
+          inventoryId: r.item.inventoryId,
+          returnedGoodQty: r.returnedGood,
         })),
       );
       setBusy(false);

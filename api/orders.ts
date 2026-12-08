@@ -1,10 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { Pool } from 'pg';
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
-});
+import { query } from '../../api-utils/db';
 
 const LIVE_STATUSES = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE', 'DISPATCHED'];
 
@@ -39,14 +34,14 @@ function mapInventory(r: any) {
 }
 
 async function loadOrderItems(orderId: string) {
-  const rows = await pool.query(
+  const rows = await query<any>(
     `SELECT oi.order_id, oi.inventory_id, oi.inventory_code, oi.inventory_name, oi.rented_qty,
             oi.returned_good_qty, oi.missing_qty, oi.missing_charge_rate, oi.added_missing_charge,
             oi.rented_price
        FROM public.order_items oi WHERE oi.order_id = $1`,
     [orderId],
   );
-  return rows.rows.map(mapOrderItem);
+  return rows.map(mapOrderItem);
 }
 
 function mapOrderItem(r: any) {
@@ -76,8 +71,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     if (method === 'GET') {
-      const rows = await pool.query('SELECT * FROM public.orders ORDER BY created_at DESC');
-      const orders = await Promise.all(rows.rows.map(mapOrder));
+      const rows = await query<any>('SELECT * FROM public.orders ORDER BY created_at DESC');
+      const orders = await Promise.all(rows.map(mapOrder));
       res.json(orders);
     } else if (method === 'POST') {
       const body = req.body;
@@ -91,9 +86,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ error: 'Return date must be after the order date' });
       }
 
-      const customer = await pool.query('SELECT * FROM public.customers WHERE id = $1', [customerId]);
-      if (customer.rowCount === 0) return res.status(400).json({ error: 'Customer not found' });
-      const cust = customer.rows[0];
+      const customer = await query<any>('SELECT * FROM public.customers WHERE id = $1', [customerId]);
+      if (customer.length === 0) return res.status(400).json({ error: 'Customer not found' });
+      const cust = customer[0];
 
       const durationDays = rentalDaysBetween(orderDate, returnDate);
       const seen = new Set<string>();
@@ -106,9 +101,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           return res.status(400).json({ error: 'Same item added twice — adjust its quantity instead' });
         }
         seen.add(inventoryId);
-        const inv = await pool.query('SELECT * FROM public.inventory WHERE id = $1', [inventoryId]);
-        if (inv.rowCount === 0) return res.status(400).json({ error: 'An inventory item could not be found' });
-        const invRow = inv.rows[0];
+        const inv = await query<any>('SELECT * FROM public.inventory WHERE id = $1', [inventoryId]);
+        if (inv.length === 0) return res.status(400).json({ error: 'An inventory item could not be found' });
+        const invRow = inv[0];
         const rentedQty = Math.floor(Number(line.rentedQty));
         if (!Number.isInteger(rentedQty) || rentedQty < 1) {
           return res.status(400).json({ error: `Enter a valid quantity for ${invRow.code}` });
@@ -125,18 +120,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         });
       }
 
-      const existingNos = await pool.query('SELECT order_no FROM public.orders');
+      const existingNos = await query<{ order_no: string }>('SELECT order_no FROM public.orders');
       const orderNo = String(suppliedOrderNo ?? '').trim().toUpperCase() ||
-        generateOrderNo(existingNos.rows.map((r) => r.order_no));
-      const clash = await pool.query('SELECT 1 FROM public.orders WHERE order_no = $1 LIMIT 1', [orderNo]);
-      if (clash.rowCount > 0) return res.status(409).json({ error: `Order number ${orderNo} is already used` });
+        generateOrderNo(existingNos.map((r) => r.order_no));
+      const clash = await query('SELECT 1 FROM public.orders WHERE order_no = $1 LIMIT 1', [orderNo]);
+      if (clash.length > 0) return res.status(409).json({ error: `Order number ${orderNo} is already used` });
 
       const paid = Math.max(0, Math.min(Math.round(Number(advancePaid) || 0), baseRentalTotal));
       const balanceDue = baseRentalTotal - paid;
       const id = `ord-${Date.now()}`;
       const stamp = new Date().toISOString();
 
-      await pool.query(
+      await query(
         `INSERT INTO public.orders (id, order_no, customer_id, customer_name, customer_phone, customer_address,
            order_date, return_date, duration_days, status, base_rental_total, missing_damage_total,
            grand_total, advance_paid, balance_due, settled_at, created_at, updated_at)
@@ -146,14 +141,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
          orderDate, returnDate, durationDays, baseRentalTotal, paid, balanceDue, stamp],
       );
       for (const item of orderItems) {
-        await pool.query(
+        await query(
           `INSERT INTO public.order_items (order_id, inventory_id, inventory_code, inventory_name,
              rented_qty, returned_good_qty, missing_qty, missing_charge_rate, added_missing_charge, rented_price)
            VALUES ($1, $2, $3, $4, $5, $5, 0, $6, 0, $7)`,
           [id, item.inventoryId, item.inventoryCode, item.inventoryName,
            item.rentedQty, item.missingChargeRate, item.rentedPrice],
         );
-        await pool.query(
+        await query(
           'UPDATE public.inventory SET available_qty = GREATEST(0, available_qty - $1), updated_at = $2 WHERE id = $3',
           [item.rentedQty, stamp, item.inventoryId],
         );

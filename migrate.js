@@ -3,11 +3,11 @@ import fs from 'fs';
 import 'dotenv/config';
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.PRISMA_DATABASE_URL,
   ssl: { rejectUnauthorized: false },
 });
 
-console.log('DATABASE_URL:', process.env.DATABASE_URL?.substring(0, 50) + '...');
+console.log('DATABASE_URL:', (process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.PRISMA_DATABASE_URL)?.substring(0, 50) + '...');
 
 async function runMigration() {
   console.log('Running migration...');
