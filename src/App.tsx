@@ -72,7 +72,12 @@ function AppShell() {
             onNewOrder={openNewOrder}
           />
         )}
-        {currentPage === 'orders' && <OrdersPage />}
+        {currentPage === 'orders' && (
+          <OrdersPage
+            onTrackOrder={() => {}}
+            onViewBill={() => {}}
+          />
+        )}
         {currentPage === 'customers' && <CustomersPage state={state} />}
         {currentPage === 'inventory' && <InventoryPage state={state} />}
       </div>
