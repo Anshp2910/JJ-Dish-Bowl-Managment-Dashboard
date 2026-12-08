@@ -18,21 +18,24 @@ import OrderTrackingModal from './orders/OrderTrackingModal';
 import NewOrderModal from './orders/NewOrderModal';
 
 interface DashboardProps {
-  kpiData: DashboardKPIs;
-  orderList: OrderListViewItem[];
-  topRented: TopRentedItem[];
-  monthlyRevenue: MonthlyRevenue[];
+  kpiData: DashboardKPIs | undefined;
+  orderList: OrderListViewItem[] | undefined;
+  topRented: TopRentedItem[] | undefined;
+  monthlyRevenue: MonthlyRevenue[] | undefined;
 }
 
 export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenue }: DashboardProps) {
   const [trackingModalOrder, setTrackingModalOrder] = useState<OrderListViewItem | null>(null);
   const [newOrderModal, setNewOrderModal] = useState(false);
 
-  const revenueData = useMemo(() => monthlyRevenue.map((m) => ({
-    month: m.month,
-    BaseRentals: m.baseRental,
-    MissingDamage: m.missingDamage,
-  })), [monthlyRevenue]);
+  const revenueData = useMemo(() => {
+    if (!monthlyRevenue) return [];
+    return monthlyRevenue.map((m) => ({
+      month: m.month,
+      BaseRentals: m.baseRental,
+      MissingDamage: m.missingDamage,
+    }));
+  }, [monthlyRevenue]);
 
   const handleTrackOrder = (order: OrderListViewItem) => {
     setTrackingModalOrder(order);
@@ -59,7 +62,7 @@ export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenu
       <div className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-label">Total Revenue</div>
-          <div className="kpi-value tabular-nums">{formatCurrency(kpiData.totalRevenue)}</div>
+          <div className="kpi-value tabular-nums">{kpiData ? formatCurrency(kpiData.totalRevenue) : '—'}</div>
           <div className="kpi-trend positive">
             <ArrowUpRight size={14} />
             Across all settled & active orders
@@ -71,7 +74,7 @@ export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenu
 
         <div className="kpi-card">
           <div className="kpi-label">Active Orders Out</div>
-          <div className="kpi-value tabular-nums">{kpiData.activeOrdersOut}</div>
+          <div className="kpi-value tabular-nums">{kpiData ? kpiData.activeOrdersOut : '—'}</div>
           <div className="kpi-trend">
             <Package size={14} />
             Currently with customers
@@ -83,7 +86,7 @@ export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenu
 
         <div className="kpi-card">
           <div className="kpi-label">Pending Balance Dues</div>
-          <div className="kpi-value tabular-nums">{formatCurrency(kpiData.pendingBalanceDues)}</div>
+          <div className="kpi-value tabular-nums">{kpiData ? formatCurrency(kpiData.pendingBalanceDues) : '—'}</div>
           <div className="kpi-trend negative">
             <AlertCircle size={14} />
             Awaiting settlement
@@ -96,11 +99,16 @@ export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenu
         <div className="kpi-card">
           <div className="kpi-label">Items Out vs Available</div>
           <div className="kpi-value tabular-nums" style={{ fontSize: 26 }}>
-            {kpiData.itemsOut} / {kpiData.itemsAvailable}
+            {kpiData ? `${kpiData.itemsOut} / ${kpiData.itemsAvailable}` : '—'}
+            {kpiData && kpiData.lowStockCount > 0 && (
+              <span style={{ color: 'var(--badge-kumkum)' }}>
+                · {kpiData.lowStockCount} low-stock alerts
+              </span>
+            )}
           </div>
           <div className="kpi-trend">
             <Package size={14} />
-            {kpiData.lowStockCount > 0 && (
+            {kpiData && kpiData.lowStockCount > 0 && (
               <span style={{ color: 'var(--badge-kumkum)' }}>
                 · {kpiData.lowStockCount} low-stock alerts
               </span>
@@ -168,7 +176,7 @@ export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenu
             <h3 className="chart-card-title">Top Rented Dishes & Bowls</h3>
           </div>
           <div className="top-rented-list">
-            {topRented.map((item, idx) => {
+            {topRented && topRented.map((item, idx) => {
               const barColor =
                 idx === 0 ? '' :
                 idx === 1 ? 'peacock' :
@@ -205,7 +213,7 @@ export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenu
             </div>
           </div>
           <div className="table-container" style={{ border: 'none', boxShadow: 'none' }}>
-            {orderList.length === 0 ? (
+            {!orderList || orderList.length === 0 ? (
               <div className="empty-state">
                 <div className="empty-state-icon">
                   <Package size={48} />
@@ -232,7 +240,7 @@ export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenu
                     </tr>
                   </thead>
                   <tbody>
-                    {orderList.map((order) => {
+                    {orderList && orderList.map((order) => {
                       const badgeVariant = getStatusBadgeVariant(order.status);
                       return (
                         <tr key={order.id}>

@@ -1,3 +1,14 @@
+// ===========================
+// Jay Jalaram Rentals — store
+//
+// Reactive client cache backed by the Express/Postgres API (server.ts).
+//   • Getters are SYNCHRONOUS reads of the in-memory cache — components stay simple.
+//   • Mutations call the API, then refresh the cache; every consumer re-renders.
+//   • When the API is unreachable the app falls back to the sample dataset so
+//     the UI remains explorable, and mutations surface a clear error.
+// ===========================
+
+import { useSyncExternalStore } from 'react';
 import type {
   InventoryItem,
   Customer,
@@ -11,67 +22,234 @@ import type {
   OrderStatus,
   TopRentedItem,
 } from './types';
-import { seedInventory, seedCustomers, seedOrders, seedLossLog, seedMonthlyRevenue } from './seed';
-import { generateOrderNo } from './lib/utils';
+import {
+  seedInventory,
+  seedCustomers,
+  seedOrders,
+  seedLossLog,
+  seedMonthlyRevenue,
+} from './seed';
+
+
+export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+
+const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
+const err = (error: string): Result<never> => ({ ok: false, error });
 
 // ===========================
-// In-memory store with localStorage persistence
+// Reactive core
 // ===========================
 
-const STORAGE_KEY = 'jay-jalaram-store';
+const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3001';
+const CACHE_KEY = 'jay-jalaram-cache-v1';
+const FETCH_TIMEOUT_MS = 5000;
 
 interface StoreState {
   inventory: InventoryItem[];
   customers: Customer[];
   orders: RentalOrder[];
   lossLog: LossLogEntry[];
-  version: number;
 }
 
-function defaultState(): StoreState {
+const listeners = new Set<() => void>();
+let storeVersion = 0;
+let connection: 'connecting' | 'online' | 'offline' = 'connecting';
+
+function seedState(): StoreState {
   return {
     inventory: seedInventory,
     customers: seedCustomers,
     orders: seedOrders,
     lossLog: seedLossLog,
-    version: 1,
   };
 }
 
-function loadState(): StoreState {
+function cachedState(): StoreState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as StoreState;
-      if (parsed && typeof parsed.version === 'number') {
-        return parsed;
-      }
+      if (parsed && Array.isArray(parsed.inventory) && Array.isArray(parsed.orders)) return parsed;
     }
-  } catch {}
-  return defaultState();
+  } catch {
+    // ignore corrupted cache
+  }
+  return seedState();
 }
 
-function saveState(state: StoreState): void {
+let state: StoreState = cachedState();
+
+function persistCache(): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {}
+    localStorage.setItem(CACHE_KEY, JSON.stringify(state));
+  } catch {
+    // storage unavailable
+  }
 }
 
-let state = loadState();
+/** Update the cache and notify every subscriber (React re-renders consumers). */
+function commit(next?: StoreState): void {
+  if (next) state = next;
+  persistCache();
+  storeVersion += 1;
+  for (const listener of listeners) listener();
+}
 
-// Expose current state (read-only copy)
+export function subscribeToStore(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getStoreVersion(): number {
+  return storeVersion;
+}
+
+/** Subscribe to the store; components re-render on every mutation. */
+export function useStoreVersion(): number {
+  return useSyncExternalStore(subscribeToStore, getStoreVersion, getStoreVersion);
+}
+
+/** Run a selector against fresh store state on every render. */
+export function useStoreData<T>(selector: () => T): T {
+  useStoreVersion();
+  return selector();
+}
+
+/** 'connecting' | 'online' | 'offline' — surfaces API connectivity in the UI. */
+export function useConnectionStatus(): 'connecting' | 'online' | 'offline' {
+  useStoreVersion();
+  return connection;
+}
+
+/** Return the full store state (for debugging / components that need it). */
 export function getState(): StoreState {
-  return structuredClone(state);
-}
-
-// Reset to seed
-export function resetState(): void {
-  state = defaultState();
-  saveState(state);
+  return state;
 }
 
 // ===========================
-// Inventory operations
+// API plumbing
+// ===========================
+
+async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${API_BASE}/api${path}`, {
+      ...options,
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error || `Request failed (${res.status})`);
+    }
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchAll(): Promise<StoreState | null> {
+  try {
+    const [inventory, customers, orders, lossLog] = await Promise.all([
+      apiFetch<InventoryItem[]>('/inventory'),
+      apiFetch<Customer[]>('/customers'),
+      apiFetch<RentalOrder[]>('/orders'),
+      apiFetch<LossLogEntry[]>('/loss-log'),
+    ]);
+    return { inventory, customers, orders, lossLog };
+  } catch {
+    return null;
+  }
+}
+
+/** Called once on app start: try the API, seed it if empty, else fall back offline. */
+export async function init(): Promise<void> {
+  const fresh = await fetchAll();
+  if (fresh) {
+    connection = 'online';
+    if (fresh.customers.length === 0) {
+      try {
+        await apiFetch('/seed', { method: 'POST' });
+        const seeded = await fetchAll();
+        if (seeded) commit(seeded);
+        else commit();
+        return;
+      } catch {
+        // seeding failed (e.g. no privileges) — keep empty state
+      }
+    }
+    commit(fresh);
+    return;
+  }
+  connection = 'offline';
+  commit();
+}
+
+/** Re-read everything from the API after a successful mutation. */
+async function refresh(): Promise<void> {
+  const fresh = await fetchAll();
+  if (fresh) {
+    connection = 'online';
+    commit(fresh);
+  } else {
+    connection = 'offline';
+    commit();
+  }
+}
+
+function requireOnline(): Result<never> | null {
+  if (connection !== 'online') {
+    return err('Server unavailable — connect the API (npm run api) to make changes');
+  }
+  return null;
+}
+
+// ===========================
+// Status helpers
+// ===========================
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  BOOKED: 'Booked',
+  OUT_FOR_DELIVERY: 'Dispatched / Out',
+  RETURN_INSPECTION: 'Return Inspection',
+  RETURNED_UNPAID: 'Returned (Unpaid)',
+  SETTLED: 'Settled',
+  OVERDUE: 'Overdue',
+};
+
+/** Stored status, with a derived OVERDUE when a live order has passed its return date. */
+export function getEffectiveStatus(order: RentalOrder): OrderStatus {
+  if (order.status === 'BOOKED' || order.status === 'OUT_FOR_DELIVERY') {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (new Date(order.returnDate) < today) return 'OVERDUE';
+  }
+  return order.status;
+}
+
+export function getStatusLabel(status: OrderStatus): string {
+  return STATUS_LABELS[status];
+}
+
+export function getStatusBadgeVariant(
+  status: OrderStatus,
+): 'terracotta' | 'peacock' | 'gold' | 'kumkum' | 'saffron' | 'outline' {
+  const variants: Record<OrderStatus, 'terracotta' | 'peacock' | 'gold' | 'kumkum' | 'saffron' | 'outline'> = {
+    BOOKED: 'gold',
+    OUT_FOR_DELIVERY: 'terracotta',
+    RETURN_INSPECTION: 'saffron',
+    RETURNED_UNPAID: 'kumkum',
+    SETTLED: 'peacock',
+    OVERDUE: 'kumkum',
+  };
+  return variants[status];
+}
+
+// ===========================
+// Inventory
 // ===========================
 
 export function getInventory(): InventoryItem[] {
@@ -82,54 +260,59 @@ export function getInventoryItem(id: string): InventoryItem | undefined {
   return state.inventory.find((i) => i.id === id);
 }
 
-export function addInventory(item: Omit<InventoryItem, 'id' | 'createdAt' | 'updatedAt'>): InventoryItem {
-  const now = new Date().toISOString();
-  const newItem: InventoryItem = {
-    ...item,
-    id: `inv-${Date.now()}`,
-    createdAt: now,
-    updatedAt: now,
-  };
-  state.inventory.push(newItem);
-  saveState(state);
-  return newItem;
-}
-
-export function updateInventory(
-  id: string,
-  patch: Partial<Pick<InventoryItem, 'code' | 'name' | 'totalQty' | 'availableQty' | 'rentedPrice' | 'missingCharge'>>,
-): InventoryItem | undefined {
-  const item = state.inventory.find((i) => i.id === id);
-  if (!item) return undefined;
-  const updated: InventoryItem = {
-    ...item,
-    ...patch,
-    updatedAt: new Date().toISOString(),
-  };
-  Object.assign(state.inventory, state.inventory.map((i) => (i.id === id ? updated : i)));
-  // If total qty changed, ensure available never exceeds total
-  if (patch.totalQty !== undefined) {
-    updated.availableQty = Math.min(updated.availableQty, updated.totalQty);
+export async function addInventory(input: {
+  code: string;
+  name: string;
+  totalQty: number;
+  rentedPrice: number;
+  missingCharge: number;
+}): Promise<Result<InventoryItem>> {
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    const item = await apiFetch<InventoryItem>('/inventory', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    await refresh();
+    return ok(item);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not add item');
   }
-  saveState(state);
-  return updated;
 }
 
-export function deleteInventory(id: string): boolean {
-  // Prevent deletion if item is currently out on an active order
-  const inUse = state.orders.some(
-    (o) =>
-      o.status !== 'SETTLED' &&
-      o.items.some((i) => i.inventoryId === id),
-  );
-  if (inUse) return false;
-  state.inventory = state.inventory.filter((i) => i.id !== id);
-  saveState(state);
-  return true;
+export async function updateInventory(
+  id: string,
+  patch: Partial<Pick<InventoryItem, 'code' | 'name' | 'totalQty' | 'rentedPrice' | 'missingCharge'>>,
+): Promise<Result<InventoryItem>> {
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    const item = await apiFetch<InventoryItem>(`/inventory/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    await refresh();
+    return ok(item);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not update item');
+  }
+}
+
+export async function deleteInventory(id: string): Promise<Result<void>> {
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    await apiFetch(`/inventory/${id}`, { method: 'DELETE' });
+    await refresh();
+    return ok(undefined);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not delete item');
+  }
 }
 
 // ===========================
-// Customer operations
+// Customers
 // ===========================
 
 export function getCustomers(): Customer[] {
@@ -140,48 +323,61 @@ export function getCustomer(id: string): Customer | undefined {
   return state.customers.find((c) => c.id === id);
 }
 
-export function addCustomer(c: Omit<Customer, 'id' | 'createdAt' | 'updatedAt'>): Customer {
-  const now = new Date().toISOString();
-  const newCustomer: Customer = {
-    ...c,
-    id: `cust-${Date.now()}`,
-    createdAt: now,
-    updatedAt: now,
-  };
-  state.customers.push(newCustomer);
-  saveState(state);
-  return newCustomer;
+export async function addCustomer(input: {
+  name: string;
+  phone: string;
+  address: string;
+}): Promise<Result<Customer>> {
+  const name = input.name.trim();
+  const phone = normalizePhone(input.phone);
+  if (!name) return err('Customer name is required');
+  if (!isValidPhone(phone)) return err('Enter a valid 10-digit Indian mobile number');
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    const customer = await apiFetch<Customer>('/customers', {
+      method: 'POST',
+      body: JSON.stringify({ name, phone, address: input.address.trim() }),
+    });
+    await refresh();
+    return ok(customer);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not add customer');
+  }
 }
 
-export function updateCustomer(
+export async function updateCustomer(
   id: string,
   patch: Partial<Pick<Customer, 'name' | 'phone' | 'address'>>,
-): Customer | undefined {
-  const customer = state.customers.find((c) => c.id === id);
-  if (!customer) return undefined;
-  const updated: Customer = {
-    ...customer,
-    ...patch,
-    updatedAt: new Date().toISOString(),
-  };
-  Object.assign(state.customers, state.customers.map((c) => (c.id === id ? updated : c)));
-  saveState(state);
-  return updated;
+): Promise<Result<Customer>> {
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    const customer = await apiFetch<Customer>(`/customers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    await refresh();
+    return ok(customer);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not update customer');
+  }
 }
 
-export function deleteCustomer(id: string): boolean {
-  // Prevent deletion if customer has any non-settled orders
-  const hasActiveOrders = state.orders.some(
-    (o) => o.customerId === id && o.status !== 'SETTLED',
-  );
-  if (hasActiveOrders) return false;
-  state.customers = state.customers.filter((c) => c.id !== id);
-  saveState(state);
-  return true;
+export async function deleteCustomer(id: string): Promise<Result<void>> {
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    await apiFetch(`/customers/${id}`, { method: 'DELETE' });
+    await refresh();
+    return ok(undefined);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not delete customer');
+  }
 }
 
 // ===========================
-// Order operations
+// Orders
 // ===========================
 
 export function getOrders(): RentalOrder[] {
@@ -192,266 +388,179 @@ export function getOrder(id: string): RentalOrder | undefined {
   return state.orders.find((o) => o.id === id);
 }
 
-export function createOrder(
-  input: {
-    customerId: string;
-    customerName: string;
-    customerPhone: string;
-    customerAddress: string;
-    orderDate: string;
-    returnDate: string;
-    items: Array<{
-      inventoryId: string;
-      inventoryCode: string;
-      inventoryName: string;
-      rentedQty: number;
-      returnedGoodQty: number;
-      missingQty: number;
-      missingChargeRate: number;
-    }>;
-    advancePaid: number;
-  },
-): RentalOrder {
-  const now = new Date().toISOString();
-  const existingNos = state.orders.map((o) => o.orderNo);
-  const orderNo = generateOrderNo(existingNos);
+export async function createOrder(input: {
+  orderNo?: string;
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  customerAddress: string;
+  orderDate: string;
+  returnDate: string;
+  items: Array<{ inventoryId: string; rentedQty: number }>;
+  advancePaid: number;
+}): Promise<Result<RentalOrder>> {
+  if (input.items.length === 0) return err('Add at least one item to the order');
+  const orderNo = input.orderNo?.trim().toUpperCase();
+  if (orderNo && !/^ORD-\d{3,}$/.test(orderNo)) return err('Order number must look like ORD-1029');
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    const order = await apiFetch<RentalOrder>('/orders', {
+      method: 'POST',
+      body: JSON.stringify({ ...input, orderNo: orderNo || undefined }),
+    });
+    await refresh();
+    return ok(order);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not create order');
+  }
+}
 
-  const durationDays = Math.max(1, Math.ceil(
-    (new Date(input.returnDate).getTime() - new Date(input.orderDate).getTime()) / (24 * 60 * 60 * 1000),
-  ));
-
-  let baseRentalTotal = 0;
-  const orderItems = input.items.map((item) => {
-    const rentedPrice = getInventoryItem(item.inventoryId)?.rentedPrice || 0;
-    const rowTotal = item.rentedQty * rentedPrice * durationDays;
-    baseRentalTotal += rowTotal;
-    return {
-      ...item,
-      rentedPrice,
-      addedMissingCharge: 0,
-    };
-  });
-
-  const grandTotal = baseRentalTotal;
-  const balanceDue = Math.max(0, grandTotal - input.advancePaid);
-
-  const order: RentalOrder = {
-    id: `ord-${Date.now()}`,
-    orderNo,
-    customerId: input.customerId,
-    customerName: input.customerName,
-    customerPhone: input.customerPhone,
-    customerAddress: input.customerAddress,
-    orderDate: input.orderDate,
-    returnDate: input.returnDate,
-    durationDays,
-    status: 'BOOKED',
-    items: orderItems,
-    baseRentalTotal,
-    missingDamageTotal: 0,
-    grandTotal,
-    advancePaid: input.advancePaid,
-    balanceDue,
-    createdAt: now,
-    updatedAt: now,
+/** Booked → Dispatched / Out → Return Inspection */
+export async function advanceOrderStatus(id: string): Promise<Result<RentalOrder>> {
+  const order = getOrder(id);
+  if (!order) return err('Order not found');
+  const next: Partial<Record<OrderStatus, OrderStatus>> = {
+    BOOKED: 'OUT_FOR_DELIVERY',
+    OUT_FOR_DELIVERY: 'RETURN_INSPECTION',
+    OVERDUE: 'RETURN_INSPECTION',
   };
-
-  state.orders.push(order);
-
-  // Deduct from inventory available stock
-  for (const item of order.items) {
-    const inv = getInventoryItem(item.inventoryId);
-    if (inv) {
-      inv.availableQty = Math.max(0, inv.availableQty - item.rentedQty);
-      inv.updatedAt = now;
-    }
+  const target = next[order.status];
+  if (!target) return err('This order cannot move forward from its current status');
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    await apiFetch(`/orders/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: target }),
+    });
+    await refresh();
+    return ok(getOrder(id)!);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not update order status');
   }
-
-  saveState(state);
-  return order;
 }
 
-export function updateOrderStatus(id: string, status: OrderStatus): RentalOrder | undefined {
-  const order = state.orders.find((o) => o.id === id);
-  if (!order) return undefined;
-  order.status = status;
-  order.updatedAt = new Date().toISOString();
-  saveState(state);
-  return order;
+/** Confirm the return inspection: restock good pcs, charge missing pcs, log losses. */
+export async function confirmReturn(
+  id: string,
+  returnDetails: Array<{ inventoryId: string; returnedGoodQty: number }>,
+): Promise<Result<RentalOrder>> {
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    const order = await apiFetch<RentalOrder>(`/orders/${id}/return`, {
+      method: 'POST',
+      body: JSON.stringify({ returnDetails }),
+    });
+    await refresh();
+    return ok(order);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not confirm return');
+  }
 }
 
-export function confirmReturn(id: string, returnDetails: Array<{ inventoryId: string; returnedGoodQty: number }>): RentalOrder | undefined {
-  const order = state.orders.find((o) => o.id === id);
-  if (!order) return undefined;
-
-  if (order.status === 'SETTLED') return order;
-
-  // Recalculate missing charges based on return details
-  let missingDamageTotal = 0;
-  const updatedItems = order.items.map((item) => {
-    const detail = returnDetails.find((r) => r.inventoryId === item.inventoryId);
-    const returnedGood = detail ? detail.returnedGoodQty : item.rentedQty;
-    const missingQty = Math.max(0, item.rentedQty - returnedGood);
-    const addedMissingCharge = missingQty * item.missingChargeRate;
-    missingDamageTotal += addedMissingCharge;
-    return {
-      ...item,
-      returnedGoodQty: returnedGood,
-      missingQty,
-      addedMissingCharge,
-    };
-  });
-
-  const grandTotal = order.baseRentalTotal + missingDamageTotal;
-  const balanceDue = Math.max(0, grandTotal - order.advancePaid);
-
-  order.items = updatedItems;
-  order.missingDamageTotal = missingDamageTotal;
-  order.grandTotal = grandTotal;
-  order.balanceDue = balanceDue;
-  order.status = 'RETURNED_UNPAID';
-  order.updatedAt = new Date().toISOString();
-
-  // Add returned good qty back to inventory
-  const now = new Date().toISOString();
-  for (const item of order.items) {
-    const inv = getInventoryItem(item.inventoryId);
-    if (inv) {
-      inv.availableQty = Math.min(
-        inv.totalQty,
-        inv.availableQty + item.returnedGoodQty,
-      );
-      inv.updatedAt = now;
-    }
+/** Collect the remaining balance and settle the order. */
+export async function settleOrder(id: string): Promise<Result<RentalOrder>> {
+  const offline = requireOnline();
+  if (offline) return offline;
+  try {
+    const order = await apiFetch<RentalOrder>(`/orders/${id}/settle`, { method: 'POST' });
+    await refresh();
+    return ok(order);
+  } catch (e) {
+    return err(e instanceof Error ? e.message : 'Could not settle order');
   }
-
-  // Log missing quantities
-  for (const item of order.items) {
-    if (item.missingQty > 0) {
-      const lossEntry: LossLogEntry = {
-        id: `loss-${order.id}-${item.inventoryId}-${Date.now()}`,
-        orderId: order.id,
-        orderNo: order.orderNo,
-        customerId: order.customerId,
-        customerName: order.customerName,
-        itemCode: item.inventoryCode,
-        itemName: item.inventoryName,
-        missingQty: item.missingQty,
-        missingChargeRate: item.missingChargeRate,
-        totalLossAmount: item.addedMissingCharge,
-        recordedAt: now,
-      };
-      state.lossLog.push(lossEntry);
-    }
-  }
-
-  saveState(state);
-  return order;
 }
 
 // ===========================
-// Computed views
+// Computed views (client-side, single source of truth for the UI)
 // ===========================
-
-export function getCustomerSummary(customer: Customer): CustomerSummary {
-  const customerOrders = state.orders.filter((o) => o.customerId === customer.id);
-  const totalOrders = customerOrders.length;
-  const totalBusinessValue = customerOrders.reduce((sum, o) => sum + o.grandTotal, 0);
-  const pendingDues = customerOrders
-    .filter((o) => o.status !== 'SETTLED')
-    .reduce((sum, o) => sum + o.balanceDue, 0);
-  const latestOrder = customerOrders.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-
-  return {
-    id: customer.id,
-    name: customer.name,
-    phone: customer.phone,
-    address: customer.address,
-    totalOrders,
-    totalBusinessValue,
-    pendingDues,
-    latestOrderDate: latestOrder?.orderDate || null,
-    createdAt: customer.createdAt,
-    updatedAt: customer.updatedAt,
-  };
-}
 
 export function getCustomerSummaries(): CustomerSummary[] {
-  return state.customers.map(getCustomerSummary);
-}
-
-export function getInventorySummary(item: InventoryItem): InventorySummary {
-  const outOnRent = item.totalQty - item.availableQty;
-  // Low stock: less than 20% available OR less than 20 units
-  const lowStock = item.availableQty < Math.max(20, item.totalQty * 0.2);
-  return {
-    id: item.id,
-    code: item.code,
-    name: item.name,
-    totalQty: item.totalQty,
-    outOnRent,
-    availableQty: item.availableQty,
-    rentedPrice: item.rentedPrice,
-    missingCharge: item.missingCharge,
-    lowStock,
-    createdAt: item.createdAt,
-    updatedAt: item.updatedAt,
-  };
+  return state.customers.map((customer) => {
+    const orders = state.orders.filter((o) => o.customerId === customer.id);
+    const latest = [...orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+    return {
+      id: customer.id,
+      name: customer.name,
+      phone: customer.phone,
+      address: customer.address,
+      totalOrders: orders.length,
+      totalBusinessValue: orders.reduce((sum, o) => sum + o.grandTotal, 0),
+      pendingDues: orders
+        .filter((o) => getEffectiveStatus(o) !== 'SETTLED')
+        .reduce((sum, o) => sum + o.balanceDue, 0),
+      latestOrderDate: latest?.orderDate || null,
+      createdAt: customer.createdAt,
+      updatedAt: customer.updatedAt,
+    };
+  });
 }
 
 export function getInventorySummaries(): InventorySummary[] {
-  return state.inventory.map(getInventorySummary);
-}
-
-export function getOrderListViewItems(): OrderListViewItem[] {
-  return state.orders.map((order) => {
-    const itemsSummary = order.items
-      .map((i) => `${i.inventoryCode} × ${i.rentedQty}`)
-      .join(', ');
-    const statusLabel = getOrderStatusLabel(order.status);
+  return state.inventory.map((item) => {
+    const outOnRent = item.totalQty - item.availableQty;
     return {
-      id: order.id,
-      orderNo: order.orderNo,
-      customerName: order.customerName,
-      customerPhone: order.customerPhone,
-      orderDate: order.orderDate,
-      returnDate: order.returnDate,
-      durationDays: order.durationDays,
-      itemsSummary,
-      baseTotal: order.baseRentalTotal,
-      missingDamageExtra: order.missingDamageTotal,
-      grandTotal: order.grandTotal,
-      status: order.status,
-      statusLabel,
-      createdAt: order.createdAt,
+      id: item.id,
+      code: item.code,
+      name: item.name,
+      totalQty: item.totalQty,
+      outOnRent,
+      availableQty: item.availableQty,
+      rentedPrice: item.rentedPrice,
+      missingCharge: item.missingCharge,
+      lowStock: item.availableQty < Math.max(20, item.totalQty * 0.2),
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
     };
   });
 }
 
+export function getOrderListViewItems(): OrderListViewItem[] {
+  return state.orders
+    .map((order) => ({
+      id: order.id,
+      orderNo: order.orderNo,
+      customerId: order.customerId,
+      customerName: order.customerName,
+      customerPhone: order.customerPhone,
+      customerAddress: order.customerAddress,
+      orderDate: order.orderDate,
+      returnDate: order.returnDate,
+      durationDays: order.durationDays,
+      itemsSummary: order.items.map((i) => `${i.inventoryCode} × ${i.rentedQty}`).join(', '),
+      baseTotal: order.baseRentalTotal,
+      missingDamageExtra: order.missingDamageTotal,
+      grandTotal: order.grandTotal,
+      balanceDue: order.balanceDue,
+      status: getEffectiveStatus(order),
+      statusLabel: getStatusLabel(getEffectiveStatus(order)),
+      createdAt: order.createdAt,
+    }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
 export function getDashboardKPIs(): DashboardKPIs {
-  const activeOrders = state.orders.filter(
-    (o) => o.status !== 'SETTLED' && o.status !== 'RETURNED_UNPAID',
-  );
-  const activeOut = state.orders.filter(
-    (o) => ['BOOKED', 'DISPATCHED', 'OUT_FOR_DELIVERY'].includes(o.status),
-  );
-  const pendingBalance = activeOrders.reduce((sum, o) => sum + o.balanceDue, 0);
   let itemsOut = 0;
   let itemsAvailable = 0;
+  let lowStockCount = 0;
   for (const inv of state.inventory) {
     itemsOut += inv.totalQty - inv.availableQty;
     itemsAvailable += inv.availableQty;
+    if (inv.availableQty < Math.max(20, inv.totalQty * 0.2)) lowStockCount += 1;
   }
-  const totalRevenue = state.orders.reduce((sum, o) => sum + o.grandTotal, 0);
-  const lowStock = state.inventory.filter((i) => i.availableQty < Math.max(20, i.totalQty * 0.2)).length;
-
   return {
-    totalRevenue,
-    activeOrdersOut: activeOut.length,
-    pendingBalanceDues: pendingBalance,
+    totalRevenue: state.orders.reduce((sum, o) => sum + o.grandTotal, 0),
+    activeOrdersOut: state.orders.filter((o) =>
+      ['BOOKED', 'OUT_FOR_DELIVERY'].includes(getEffectiveStatus(o)),
+    ).length,
+    pendingBalanceDues: state.orders
+      .filter((o) => getEffectiveStatus(o) !== 'SETTLED')
+      .reduce((sum, o) => sum + o.balanceDue, 0),
     itemsOut,
     itemsAvailable,
-    lowStockCount: lowStock,
+    lowStockCount,
   };
 }
 
@@ -465,49 +574,60 @@ export function getTopRentedItems(): TopRentedItem[] {
       counts[item.inventoryCode].count += item.rentedQty;
     }
   }
-  const items = Object.values(counts);
-  const maxCount = Math.max(...items.map((i) => i.count), 1);
-  return items
-    .map((i) => ({
-      code: i.code,
-      name: i.name,
-      timesRented: i.count,
-      percentage: (i.count / maxCount) * 100,
-    }))
-    .sort((a, b) => b.timesRented - a.timesRented)
-    .slice(0, 6);
+  const items = Object.values(counts).sort((a, b) => b.count - a.count).slice(0, 6);
+  const maxCount = items[0]?.count ?? 1;
+  return items.map((i) => ({
+    code: i.code,
+    name: i.name,
+    timesRented: i.count,
+    percentage: (i.count / maxCount) * 100,
+  }));
 }
 
+/** Base rental revenue vs missing/damage recovery for the last 6 months. */
 export function getMonthlyRevenue(): MonthlyRevenue[] {
-  return seedMonthlyRevenue;
+  const months: MonthlyRevenue[] = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const anchor = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const monthOrders = state.orders.filter((o) => {
+      const d = new Date(o.createdAt);
+      return d.getFullYear() === anchor.getFullYear() && d.getMonth() === anchor.getMonth();
+    });
+    months.push({
+      month: anchor.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' }),
+      baseRental: monthOrders.reduce((sum, o) => sum + o.baseRentalTotal, 0),
+      missingDamage: monthOrders.reduce((sum, o) => sum + o.missingDamageTotal, 0),
+      total: monthOrders.reduce((sum, o) => sum + o.grandTotal, 0),
+      orderCount: monthOrders.length,
+    });
+  }
+  return months;
 }
 
 export function getLossLog(): LossLogEntry[] {
-  return state.lossLog;
+  return [...state.lossLog].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
 }
 
-export function getOrderStatusLabel(status: OrderStatus): string {
-  const labels: Record<OrderStatus, string> = {
-    BOOKED: 'Booked',
-    DISPATCHED: 'Dispatched',
-    OUT_FOR_DELIVERY: 'Out for Delivery',
-    RETURN_INSPECTION: 'Return Inspection',
-    RETURNED_UNPAID: 'Returned (Unpaid)',
-    SETTLED: 'Settled',
-    OVERDUE: 'Overdue',
-  };
-  return labels[status];
+export function getCustomerOrders(customerId: string): RentalOrder[] {
+  return state.orders
+    .filter((o) => o.customerId === customerId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export function getStatusBadgeVariant(status: OrderStatus): 'terracotta' | 'peacock' | 'gold' | 'kumkum' | 'outline' {
-  const variants: Record<OrderStatus, 'terracotta' | 'peacock' | 'gold' | 'kumkum' | 'outline'> = {
-    BOOKED: 'gold',
-    DISPATCHED: 'terracotta',
-    OUT_FOR_DELIVERY: 'terracotta',
-    RETURN_INSPECTION: 'gold',
-    RETURNED_UNPAID: 'kumkum',
-    SETTLED: 'peacock',
-    OVERDUE: 'kumkum',
-  };
-  return variants[status];
+// ===========================
+// Reset
+// ===========================
+
+/**
+ * Online: re-read the database (changes live there).
+ * Offline: restore the local sample dataset.
+ */
+export async function resetState(): Promise<void> {
+  if (connection === 'online') {
+    await refresh();
+    return;
+  }
+  state = seedState();
+  commit();
 }

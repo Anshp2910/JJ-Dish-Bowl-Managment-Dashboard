@@ -22,16 +22,16 @@ function esc(value: string): string {
 }
 
 export function buildInvoiceHtml(order: RentalOrder): string {
-  const itemRows = order.items
+  const rentalRows = order.items
     .map(
       (item) => `
         <tr>
           <td>${esc(item.inventoryCode)}</td>
           <td>${esc(item.inventoryName)}</td>
           <td class="c">${item.rentedQty}</td>
-          <td class="r">${formatCurrency(item.rentedQty * (item.missingChargeRate ? item.rentedQty : 0) === 0 ? unitPrice(order, item) : unitPrice(order, item))}</td>
+          <td class="r">${formatCurrency(item.rentedPrice)}</td>
           <td class="c">${order.durationDays}</td>
-          <td class="r">${formatCurrency(rentalRowTotal(order, item))}</td>
+          <td class="r">${formatCurrency(item.rentedQty * item.rentedPrice * order.durationDays)}</td>
         </tr>`,
     )
     .join('');
@@ -42,7 +42,7 @@ export function buildInvoiceHtml(order: RentalOrder): string {
       (item) => `
         <tr class="missing">
           <td>${esc(item.inventoryCode)}</td>
-          <td>${esc(item.inventoryName)} — missing/damaged</td>
+          <td>${esc(item.inventoryName)} — missing / damaged</td>
           <td class="c">${item.missingQty}</td>
           <td class="r">${formatCurrency(item.missingChargeRate)}</td>
           <td class="c">—</td>
@@ -107,7 +107,7 @@ export function buildInvoiceHtml(order: RentalOrder): string {
         <tr><th>Code</th><th>Item</th><th class="c">Qty</th><th class="r">Rent ₹/day/pc</th><th class="c">Days</th><th class="r">Amount</th></tr>
       </thead>
       <tbody>
-        ${itemRows}
+        ${rentalRows}
         ${missingRows}
       </tbody>
     </table>
@@ -137,21 +137,7 @@ export function buildInvoiceHtml(order: RentalOrder): string {
 </html>`;
 }
 
-/** Per-piece daily rent for a row, derived from the persisted order totals. */
-function unitPrice(order: RentalOrder, item: RentalOrder['items'][number]): number {
-  if (order.baseRentalTotal <= 0 || order.durationDays <= 0) return 0;
-  // exact per-item rate is not persisted; derive from the blended row total
-  return Math.round((rentalRowTotal(order, item) / item.rentedQty / order.durationDays) * 100) / 100 || 0;
-}
-
-function rentalRowTotal(order: RentalOrder, item: RentalOrder['items'][number]): number {
-  if (order.items.length === 0) return 0;
-  const qtySum = order.items.reduce((sum, i) => sum + i.rentedQty, 0);
-  // Allocation is unknown per-row post-creation; keep totals exact by blending.
-  return Math.round((order.baseRentalTotal * item.rentedQty) / (qtySum || 1));
-}
-
-/** Opens the bill in a new window and triggers the print dialog. */
+/** Opens the bill in a new window and triggers the print dialog. Returns false if blocked. */
 export function printInvoice(order: RentalOrder): boolean {
   const printWindow = window.open('', '_blank', 'width=860,height=900');
   if (!printWindow) return false;
