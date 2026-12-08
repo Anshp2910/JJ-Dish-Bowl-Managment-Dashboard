@@ -86,6 +86,28 @@ export function classNames(...classes: (string | undefined | null | false)[]): s
   return classes.filter(Boolean).join(' ');
 }
 
+export function formatPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (digits.length === 10) {
+    return `(${digits.slice(0, 5)}) ${digits.slice(5)}`;
+  }
+  return phone;
+}
+
+export function isValidPhone(phone: string): boolean {
+  return /^\d{10}$/.test(phone.replace(/\D/g, ''));
+}
+
+export function rentalDaysBetween(start: string, end: string): number {
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  return getDaysBetween(startDate, endDate);
+}
+
+export function todayDateInputValue(): string {
+  return new Date().toISOString().split('T')[0];
+}
+
 export function debounce<T extends (...args: unknown[]) => unknown>(
   fn: T,
   delay: number,
