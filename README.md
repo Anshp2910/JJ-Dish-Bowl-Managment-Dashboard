@@ -1,32 +1,66 @@
-# React + TypeScript + Vite
+# Jay Jalaram Rentals
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Dish & Bowl Rental Management dashboard — track rental orders, inventory, customers, returns, and missing-item charges.
 
-Currently, two official plugins are available:
+Live site: **https://anshp2910.github.io/Jay-jalaram-/**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19 + TypeScript + Vite (static SPA, no backend)
+- `localStorage` store (`jay-jalaram-store` key) for persistence
+- Seed data included in `src/seed.ts` — realistic Indian dish & bowl rental data (Meerut/Lucknow/Agra customers, steel thali sets, katori bowls, melamine plates, brass jhari, etc.)
 
-## Expanding the Oxlint configuration
+---
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Setup
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+---
+
+## Run (dev server)
+
+```bash
+npm run dev
+```
+
+---
+
+## Build
+
+```bash
+npm run build
+```
+
+Output: `dist/` (static files for hosting).
+
+```bash
+npm run lint   # oxlint — 0 warnings, 0 errors
+```
+
+---
+
+## Deploy
+
+GitHub Pages via Actions workflow (`.github/workflows/deploy.yml`):
+
+- On push to `main`, the workflow builds `dist/` and deploys to GitHub Pages.
+- Live URL: `https://anshp2910.github.io/Jay-jalaram-/`
+
+Pages source is configured as **GitHub Actions** on the `main` branch. No manual deploy step needed — push to `main` triggers deployment automatically.
+
+---
+
+## Features
+
+- **Dashboard** — KPIs (total revenue, active orders out, pending dues, items out vs available), revenue trend chart, top rented items, order list
+- **Customers** — list, search, view history, edit, delete
+- **Inventory** — list, search, stock health, edit, delete
+- **Orders** — full order list with status, Track/Return modal, View Bill
+- **New Order modal** — select customer, add new customer, pick items with qty, set dates, delivery address, auto-generated order number
+- **Order Tracking modal** — status timeline, return quantity audit (editable for active orders), payment summary, recorded loss log
+- **Reset Sample Data** — restores seed data from `localStorage`
