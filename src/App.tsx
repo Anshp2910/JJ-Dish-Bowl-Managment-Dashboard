@@ -2,7 +2,7 @@
 // App root — hash routing, modal orchestration, toasts, API init
 // ===========================
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import SidebarLayout from './components/SidebarLayout';
 import Dashboard from './components/Dashboard';
 import OrdersPage from './components/OrdersPage';
@@ -10,7 +10,7 @@ import CustomersPage from './components/CustomersPage';
 import InventoryPage from './components/InventoryPage';
 import NewOrderModal from './components/orders/NewOrderModal';
 import { ToastProvider, useToast } from './lib/toast';
-import { init, resetState } from './store';
+import { init, resetState, getState } from './store';
 
 export type Page = 'dashboard' | 'orders' | 'customers' | 'inventory';
 
@@ -44,6 +44,7 @@ function AppShell() {
   const [currentPage, navigate] = useHashRouter();
   const [newOrderOpen, setNewOrderOpen] = useState(false);
   const toast = useToast();
+  const state = useMemo(() => getState(), []);
 
   useEffect(() => {
     void init();
@@ -72,8 +73,8 @@ function AppShell() {
           />
         )}
         {currentPage === 'orders' && <OrdersPage />}
-        {currentPage === 'customers' && <CustomersPage />}
-        {currentPage === 'inventory' && <InventoryPage />}
+        {currentPage === 'customers' && <CustomersPage state={state} />}
+        {currentPage === 'inventory' && <InventoryPage state={state} />}
       </div>
 
       {newOrderOpen && <NewOrderModal onClose={() => setNewOrderOpen(false)} />}
