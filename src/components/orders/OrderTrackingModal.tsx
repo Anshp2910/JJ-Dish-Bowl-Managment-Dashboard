@@ -49,6 +49,7 @@ function stepIndexOf(status: OrderStatus): number {
       return 0;
     case 'OUT_FOR_DELIVERY':
     case 'OVERDUE':
+    case 'DISPATCHED':
       return 1;
     case 'RETURN_INSPECTION':
     case 'RETURNED_UNPAID':
