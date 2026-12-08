@@ -23,10 +23,10 @@ import type {
   TopRentedItem,
 } from './types';
 import {
-  seedInventory,
-  seedCustomers,
-  seedOrders,
-  seedLossLog,
+  buildSeedInventory,
+  buildSeedCustomers,
+  buildSeedOrders,
+  buildSeedLossLog,
 } from './seed';
 
 

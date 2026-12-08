@@ -27,7 +27,7 @@ interface SidebarLayoutProps {
   onReset: () => void;
 }
 
-export const navItems: Array<{ id: Page; label: string; icon: typeof LayoutDashboard }> = [
+const navItems: Array<{ id: Page; label: string; icon: typeof LayoutDashboard }> = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'orders', label: 'Orders', icon: ShoppingBag },
   { id: 'customers', label: 'Customers', icon: Users },
