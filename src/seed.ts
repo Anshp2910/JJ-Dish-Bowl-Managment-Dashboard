@@ -177,6 +177,7 @@ const POST_RETURN_STATUSES: OrderStatus[] = ['RETURNED_UNPAID', 'SETTLED'];
 // Builders
 // ===========================
 
+export const seedCustomers: Customer[] = buildSeedCustomers();
 export function buildSeedCustomers(): Customer[] {
   const created = isoDaysFromToday(-200);
   return customerSeed.map((c) => ({ ...c, createdAt: created, updatedAt: created }));
@@ -275,6 +276,7 @@ export function buildSeedLossLog(orders: RentalOrder[]): LossLogEntry[] {
  * availableQty = totalQty − pieces still out on live orders − permanently lost pieces.
  * Computed (never hand-maintained) so stock can never go negative or inconsistent.
  */
+export const seedInventory: InventoryItem[] = buildSeedInventory(seedOrders);
 export function buildSeedInventory(orders: RentalOrder[]): InventoryItem[] {
   const LIVE_STATUSES: OrderStatus[] = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE'];
   const created = isoDaysFromToday(-210);
