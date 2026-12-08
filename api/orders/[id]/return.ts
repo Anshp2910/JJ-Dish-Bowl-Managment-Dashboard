@@ -1,22 +1,17 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { Pool } from 'pg';
-
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false },
-});
+import { query } from '../../db';
 
 const LIVE_STATUSES = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE', 'DISPATCHED'];
 
 async function loadOrderItems(orderId: string) {
-  const rows = await pool.query(
+  const rows = await query<any>(
     `SELECT oi.order_id, oi.inventory_id, oi.inventory_code, oi.inventory_name, oi.rented_qty,
             oi.returned_good_qty, oi.missing_qty, oi.missing_charge_rate, oi.added_missing_charge,
             oi.rented_price
        FROM public.order_items oi WHERE oi.order_id = $1`,
     [orderId],
   );
-  return rows.rows.map(mapOrderItem);
+  return rows.map(mapOrderItem);
 }
 
 function mapOrderItem(r: any) {
@@ -34,9 +29,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     Array.isArray(req.body?.returnDetails) ? req.body.returnDetails : [];
 
   try {
-    const order = await pool.query('SELECT * FROM public.orders WHERE id = $1', [id]);
-    if (order.rowCount === 0) return res.status(404).json({ error: 'Not found' });
-    const orderRow = order.rows[0];
+    const order = await query<any>('SELECT * FROM public.orders WHERE id = $1', [id]);
+    if (order.length === 0) return res.status(404).json({ error: 'Not found' });
+    const orderRow = order[0];
 
     if (orderRow.status === 'SETTLED' || orderRow.status === 'RETURNED_UNPAID') {
       // idempotent - return current state
@@ -68,17 +63,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const addedMissingCharge = missingQty * item.missingChargeRate;
       missingDamageTotal += addedMissingCharge;
 
-      await pool.query(
+      await query(
         `UPDATE public.order_items SET returned_good_qty = $1, missing_qty = $2, added_missing_charge = $3
          WHERE order_id = $4 AND inventory_id = $5`,
         [returnedGood, missingQty, addedMissingCharge, id, item.inventoryId],
       );
-      await pool.query(
+      await query(
         'UPDATE public.inventory SET available_qty = LEAST(total_qty, available_qty + $1), updated_at = $2 WHERE id = $3',
         [returnedGood, stamp, item.inventoryId],
       );
       if (missingQty > 0) {
-        await pool.query(
+        await query(
           `INSERT INTO public.loss_log (id, order_id, order_no, customer_id, customer_name,
              item_code, item_name, missing_qty, missing_charge_rate, total_loss_amount, recorded_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
@@ -90,15 +85,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const grandTotal = Number(orderRow.base_rental_total) + missingDamageTotal;
     const balanceDue = Math.max(0, grandTotal - Number(orderRow.advance_paid));
-    await pool.query(
+    await query(
       `UPDATE public.orders SET missing_damage_total = $1, grand_total = $2, balance_due = $3,
          status = 'RETURNED_UNPAID', updated_at = $4 WHERE id = $5`,
       [missingDamageTotal, grandTotal, balanceDue, stamp, id],
     );
 
-    const updated = await pool.query('SELECT * FROM public.orders WHERE id = $1', [id]);
+    const updated = await query<any>('SELECT * FROM public.orders WHERE id = $1', [id]);
     const items2 = await loadOrderItems(id);
-    const u = updated.rows[0];
+    const u = updated[0];
     res.json({
       id: u.id, orderNo: u.order_no, customerId: u.customer_id,
       customerName: u.customer_name, customerPhone: u.customer_phone,
