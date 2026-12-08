@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { X, Plus } from 'lucide-react';
 import { formatCurrency, parseCurrency, generateOrderNo, getInitials } from '../../lib/utils';
 import {
@@ -28,7 +28,7 @@ interface NewOrderModalProps {
 
 export default function NewOrderModal({ onClose }: NewOrderModalProps) {
   // Order basics
-  const [orderNo, setOrderNo] = useState('');
+  const [orderNo, setOrderNo] = useState(() => generateOrderNo(getState().orders.map((o: { orderNo: string }) => o.orderNo)));
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [newCustomerName, setNewCustomerName] = useState('');
   const [newCustomerPhone, setNewCustomerPhone] = useState('');
@@ -95,12 +95,6 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
   const [advancePaid, setAdvancePaid] = useState('');
   const advanceAmount = useMemo(() => parseCurrency(advancePaid), [advancePaid]);
   const balanceDue = useMemo(() => Math.max(0, totalRentalPrice - advanceAmount), [totalRentalPrice, advanceAmount]);
-
-  // Generate order no on mount
-  useEffect(() => {
-    const existing = getState().orders.map((o: { orderNo: string }) => o.orderNo);
-    setOrderNo(generateOrderNo(existing));
-  }, []);
 
   const handleAddItem = (item: InventoryItem) => {
     const summary = getInventorySummaries().find((s) => s.id === item.id);

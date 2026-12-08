@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+
+const todayLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
 import { TrendingUp, Package, AlertCircle, ArrowUpRight, ArrowDownRight, Calendar } from 'lucide-react';
 import {
   Area,
@@ -48,7 +50,7 @@ export default function Dashboard({ kpiData, orderList, topRented, monthlyRevenu
           <h1 className="page-title">Executive Dashboard</h1>
           <p className="page-subtitle">
             Jay Jalaram Rentals — Dish & Bowl Inventory Overview
-            {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
+            {todayLabel}
           </p>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { X, CheckCircle, Package, AlertTriangle, ArrowRight } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import {
@@ -32,47 +32,28 @@ function statusIndex(status: OrderStatus): number {
 }
 
 export default function OrderTrackingModal({ order: orderView, onClose }: OrderTrackingModalProps) {
-  const [localOrder, setLocalOrder] = useState<ReturnType<typeof getOrder>>(getOrder(orderView.id));
-  const [returnDetails, setReturnDetails] = useState<Record<string, number>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [confirmReturnAck, setConfirmReturnAck] = useState(false);
-
-  useEffect(() => {
-    setLocalOrder(getOrder(orderView.id));
+  const currentOrder = getOrder(orderView.id);
+  const [returnDetails, setReturnDetails] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {};
-    if (localOrder) {
-      for (const item of localOrder.items) {
+    if (currentOrder) {
+      for (const item of currentOrder.items) {
         initial[item.inventoryId] = item.returnedGoodQty;
       }
     }
-    setReturnDetails(initial);
-  }, [orderView.id, localOrder?.id]);
-
-  // Sync localOrder when parent order changes
-  useEffect(() => {
-    if (localOrder?.id !== orderView.id) {
-      setLocalOrder(getOrder(orderView.id));
-      const initial: Record<string, number> = {};
-      if (localOrder) {
-        for (const item of localOrder.items) {
-          initial[item.inventoryId] = item.returnedGoodQty;
-        }
-      }
-      setReturnDetails(initial);
-    }
-  }, [orderView, localOrder?.id]);
-
-  const currentOrder = localOrder;
+    return initial;
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmReturnAck, setConfirmReturnAck] = useState(false);
 
   const timelineStep = useMemo(() => {
     if (!currentOrder) return 0;
     return statusIndex(currentOrder.status);
-  }, [currentOrder?.status]);
+  }, [currentOrder]);
 
   const missingTotal = useMemo(() => {
     if (!currentOrder) return 0;
     return currentOrder.items.reduce((sum: number, item: OrderItem) => sum + item.addedMissingCharge, 0);
-  }, [currentOrder?.items]);
+  }, [currentOrder]);
 
   const grandTotal = useMemo(() => {
     if (!currentOrder) return 0;
@@ -82,12 +63,12 @@ export default function OrderTrackingModal({ order: orderView, onClose }: OrderT
   const balanceDue = useMemo(() => {
     if (!currentOrder) return 0;
     return Math.max(0, grandTotal - currentOrder.advancePaid);
-  }, [grandTotal, currentOrder?.advancePaid]);
+  }, [grandTotal, currentOrder]);
 
   const canEditReturn = useMemo(() => {
     if (!currentOrder) return false;
     return ['BOOKED', 'DISPATCHED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION'].includes(currentOrder.status);
-  }, [currentOrder?.status]);
+  }, [currentOrder]);
 
   const handleReturnQtyChange = (inventoryId: string, qty: number) => {
     const order = currentOrder;
@@ -109,8 +90,7 @@ export default function OrderTrackingModal({ order: orderView, onClose }: OrderT
       inventoryId,
       returnedGoodQty,
     }));
-    const updated = confirmReturn(currentOrder.id, details);
-    setLocalOrder(updated);
+    confirmReturn(currentOrder.id, details);
     setIsSubmitting(false);
     setConfirmReturnAck(false);
     window.location.reload();

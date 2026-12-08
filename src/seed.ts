@@ -1,4 +1,4 @@
-import type { InventoryItem, Customer, RentalOrder, LossLogEntry, MonthlyRevenue } from './types';
+import type { InventoryItem, Customer, RentalOrder, LossLogEntry, MonthlyRevenue, OrderStatus } from './types';
 
 // ===========================
 // Seed Data — Realistic Indian Dish & Bowl Rental
@@ -250,30 +250,40 @@ export const seedOrders: RentalOrder[] = [
         addedMissingCharge: 0,
       },
       {
+        inventoryId: 'inv-2',
+        inventoryCode: 'DSH-02',
+        inventoryName: 'Small Steel Katori Bowl',
+        rentedQty: 180,
+        returnedGoodQty: 178,
+        missingQty: 2,
+        missingChargeRate: 80,
+        addedMissingCharge: 160,
+      },
+      {
         inventoryId: 'inv-7',
         inventoryCode: 'BWL-01',
         inventoryName: 'Melamine Plate (Dinner, 10-inch)',
-        rentedQty: 120,
-        returnedGoodQty: 120,
+        rentedQty: 200,
+        returnedGoodQty: 200,
         missingQty: 0,
         missingChargeRate: 60,
         addedMissingCharge: 0,
       },
       {
-        inventoryId: 'inv-2',
-        inventoryCode: 'DSH-02',
-        inventoryName: 'Small Steel Katori Bowl',
-        rentedQty: 80,
-        returnedGoodQty: 78,
-        missingQty: 2,
-        missingChargeRate: 80,
-        addedMissingCharge: 160,
+        inventoryId: 'inv-11',
+        inventoryCode: 'DSH-07',
+        inventoryName: 'Steel Glass (120ml, Prashad)',
+        rentedQty: 150,
+        returnedGoodQty: 150,
+        missingQty: 0,
+        missingChargeRate: 40,
+        addedMissingCharge: 0,
       },
     ],
-    baseRentalTotal: 69600,
+    baseRentalTotal: 76400,
     missingDamageTotal: 160,
-    grandTotal: 69760,
-    advancePaid: 40000,
+    grandTotal: 76560,
+    advancePaid: 76560,
     balanceDue: 0,
     createdAt: daysAgo(12),
     updatedAt: daysAgo(2),
@@ -310,21 +320,11 @@ export const seedOrders: RentalOrder[] = [
         missingChargeRate: 220,
         addedMissingCharge: 220,
       },
-      {
-        inventoryId: 'inv-8',
-        inventoryCode: 'BWL-02',
-        inventoryName: 'Melamine Bowl (Soup/Kadhi, 500ml)',
-        rentedQty: 40,
-        returnedGoodQty: 40,
-        missingQty: 0,
-        missingChargeRate: 45,
-        addedMissingCharge: 0,
-      },
     ],
-    baseRentalTotal: 37600,
+    baseRentalTotal: 18100,
     missingDamageTotal: 220,
-    grandTotal: 37820,
-    advancePaid: 37820,
+    grandTotal: 18320,
+    advancePaid: 18320,
     balanceDue: 0,
     createdAt: daysAgo(9),
     updatedAt: daysAgo(1),
@@ -440,8 +440,8 @@ export const seedOrders: RentalOrder[] = [
     customerAddress: 'Hall No. 7, Gaurav Complex, Greater Noida, Uttar Pradesh 201306',
     orderDate: daysAgo(2),
     returnDate: daysFromNow(6),
-    durationDays: 3,
-    status: 'DISPATCHED',
+    durationDays: 6,
+    status: 'BOOKED',
     items: [
       {
         inventoryId: 'inv-5',
@@ -454,161 +454,143 @@ export const seedOrders: RentalOrder[] = [
         addedMissingCharge: 0,
       },
       {
-        inventoryId: 'inv-2',
-        inventoryCode: 'DSH-02',
-        inventoryName: 'Small Steel Katori Bowl',
+        inventoryId: 'inv-8',
+        inventoryCode: 'BWL-02',
+        inventoryName: 'Melamine Bowl (Soup/Kadhi, 500ml)',
         rentedQty: 100,
         returnedGoodQty: 0,
         missingQty: 0,
-        missingChargeRate: 80,
-        addedMissingCharge: 0,
-      },
-      {
-        inventoryId: 'inv-7',
-        inventoryCode: 'BWL-01',
-        inventoryName: 'Melamine Plate (Dinner, 10-inch)',
-        rentedQty: 100,
-        returnedGoodQty: 0,
-        missingQty: 0,
-        missingChargeRate: 60,
+        missingChargeRate: 45,
         addedMissingCharge: 0,
       },
     ],
-    baseRentalTotal: 9540,
+    baseRentalTotal: 4260,
     missingDamageTotal: 0,
-    grandTotal: 9540,
-    advancePaid: 4770,
-    balanceDue: 4770,
+    grandTotal: 4260,
+    advancePaid: 2130,
+    balanceDue: 2130,
     createdAt: daysAgo(2),
     updatedAt: daysAgo(2),
   },
-  {
-    id: 'ord-6',
-    orderNo: 'ORD-1006',
-    customerId: 'cust-6',
-    customerName: 'Singh Rishangiri Ashram',
-    customerPhone: '9876543215',
-    customerAddress: 'Ashram Road, Rishangiri, Bareilly, Uttar Pradesh 243001',
-    orderDate: daysAgo(7),
-    returnDate: daysAgo(5),
-    durationDays: 2,
-    status: 'RETURN_INSPECTION',
-    items: [
-      {
-        inventoryId: 'inv-1',
-        inventoryCode: 'DSH-01',
-        inventoryName: 'Full Steel Thali Set (4-piece)',
-        rentedQty: 80,
-        returnedGoodQty: 78,
-        missingQty: 2,
-        missingChargeRate: 350,
-        addedMissingCharge: 700,
-      },
-      {
-        inventoryId: 'inv-10',
-        inventoryCode: 'BWL-04',
-        inventoryName: 'Laddoo/Tilak Bowl (Steel, 100ml)',
-        rentedQty: 60,
-        returnedGoodQty: 60,
-        missingQty: 0,
-        missingChargeRate: 90,
-        addedMissingCharge: 0,
-      },
-    ],
-    baseRentalTotal: 8000,
-    missingDamageTotal: 700,
-    grandTotal: 8700,
-    advancePaid: 5000,
-    balanceDue: 3700,
-    createdAt: daysAgo(7),
-    updatedAt: daysAgo(5),
-  },
-  {
-    id: 'ord-7',
-    orderNo: 'ORD-1007',
-    customerId: 'cust-7',
-    customerName: 'Jain Durgapur Function',
-    customerPhone: '9876543216',
-    customerAddress: 'Sector 12, Durgapur, West Bengal 700001',
-    orderDate: daysAgo(1),
-    returnDate: daysFromNow(3),
-    durationDays: 4,
-    status: 'BOOKED',
-    items: [
-      {
-        inventoryId: 'inv-4',
-        inventoryCode: 'DSH-04',
-        inventoryName: 'Large Stainless Steel Patila (Curd/Prasad)',
-        rentedQty: 10,
-        returnedGoodQty: 0,
-        missingQty: 0,
-        missingChargeRate: 450,
-        addedMissingCharge: 0,
-      },
-      {
-        inventoryId: 'inv-3',
-        inventoryCode: 'DSH-03',
-        inventoryName: 'Medium Steel Serving Bowl',
-        rentedQty: 20,
-        returnedGoodQty: 0,
-        missingQty: 0,
-        missingChargeRate: 220,
-        addedMissingCharge: 0,
-      },
-      {
-        inventoryId: 'inv-9',
-        inventoryCode: 'BWL-03',
-        inventoryName: 'Halwa Bowl (Heavy Steel, 200ml)',
-        rentedQty: 30,
-        returnedGoodQty: 0,
-        missingQty: 0,
-        missingChargeRate: 120,
-        addedMissingCharge: 0,
-      },
-      {
-        inventoryId: 'inv-11',
-        inventoryCode: 'DSH-07',
-        inventoryName: 'Steel Glass (120ml, Prashad)',
-        rentedQty: 30,
-        returnedGoodQty: 0,
-        missingQty: 0,
-        missingChargeRate: 40,
-        addedMissingCharge: 0,
-      },
-    ],
-    baseRentalTotal: 4230,
-    missingDamageTotal: 0,
-    grandTotal: 4230,
-    advancePaid: 2115,
-    balanceDue: 2115,
-    createdAt: daysAgo(1),
-    updatedAt: daysAgo(1),
-  },
 ];
 
-// Build loss log entries from seed orders that have missing items
-export const seedLossLog: LossLogEntry[] = seedOrders
-  .filter((o) => o.status === 'SETTLED')
-  .flatMap((order) =>
-    order.items
-      .filter((item: { missingQty: number }) => item.missingQty > 0)
-      .map((item: { inventoryId: string; missingQty: number; inventoryCode: string; inventoryName: string; missingChargeRate: number; addedMissingCharge: number }) => ({
-        id: `loss-${order.id}-${item.inventoryId}`,
-        orderId: order.id,
-        orderNo: order.orderNo,
-        customerId: order.customerId,
-        customerName: order.customerName,
-        itemCode: item.inventoryCode,
-        itemName: item.inventoryName,
-        missingQty: item.missingQty,
-        missingChargeRate: item.missingChargeRate,
-        totalLossAmount: item.addedMissingCharge,
-        recordedAt: order.updatedAt,
-      }))
-  );
+export function isoDaysFromToday(days: number): string {
+  const d = new Date(today);
+  d.setDate(d.getDate() + days);
+  return d.toISOString();
+}
 
-// Build monthly revenue from seed
-function buildMonthlyRevenue(): MonthlyRevenue[] {
+export const inventorySeed = [
+  { id: 'inv-1', code: 'DSH-01', name: 'Full Steel Thali Set (4-piece)', totalQty: 240, rentedPrice: 45, missingCharge: 350 },
+  { id: 'inv-2', code: 'DSH-02', name: 'Small Steel Katori Bowl', totalQty: 500, rentedPrice: 12, missingCharge: 80 },
+  { id: 'inv-3', code: 'DSH-03', name: 'Medium Steel Serving Bowl', totalQty: 120, rentedPrice: 35, missingCharge: 220 },
+  { id: 'inv-4', code: 'DSH-04', name: 'Large Stainless Steel Patila (Curd/Prasad)', totalQty: 80, rentedPrice: 55, missingCharge: 450 },
+  { id: 'inv-5', code: 'DSH-05', name: 'Steel Karaahi (Wok) with Lid', totalQty: 60, rentedPrice: 70, missingCharge: 550 },
+  { id: 'inv-6', code: 'DSH-06', name: 'Steel Chaat Thali with Lid', totalQty: 150, rentedPrice: 40, missingCharge: 300 },
+  { id: 'inv-7', code: 'BWL-01', name: 'Melamine Plate (Dinner, 10-inch)', totalQty: 400, rentedPrice: 8, missingCharge: 60 },
+  { id: 'inv-8', code: 'BWL-02', name: 'Melamine Bowl (Soup/Kadhi, 500ml)', totalQty: 350, rentedPrice: 6, missingCharge: 45 },
+  { id: 'inv-9', code: 'BWL-03', name: 'Halwa Bowl (Heavy Steel, 200ml)', totalQty: 180, rentedPrice: 15, missingCharge: 120 },
+  { id: 'inv-10', code: 'BWL-04', name: 'Laddoo/Tilak Bowl (Steel, 100ml)', totalQty: 250, rentedPrice: 10, missingCharge: 90 },
+  { id: 'inv-11', code: 'DSH-07', name: 'Steel Glass (120ml, Prashad)', totalQty: 300, rentedPrice: 5, missingCharge: 40 },
+  { id: 'inv-12', code: 'DSH-08', name: 'Brass Jhari (Flame Lamp)', totalQty: 40, rentedPrice: 95, missingCharge: 1200 },
+];
+
+// ===========================
+// Computed Views
+// ===========================
+
+export interface CustomerSummary {
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  totalOrders: number;
+  totalBusinessValue: number;
+  pendingDues: number;
+  latestOrderDate: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InventorySummary {
+  id: string;
+  code: string;
+  name: string;
+  totalQty: number;
+  outOnRent: number;
+  availableQty: number;
+  rentedPrice: number;
+  missingCharge: number;
+  lowStock: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function buildSeedCustomers(): CustomerSummary[] {
+  return seedCustomers.map((cust) => {
+    const custOrders = seedOrders.filter((o) => o.customerId === cust.id);
+    const totalBusinessValue = custOrders.reduce((sum, o) => sum + o.grandTotal, 0);
+    const pendingDues = custOrders.reduce((sum, o) => sum + o.balanceDue, 0);
+    const latestOrderDate = custOrders.length ? custOrders[custOrders.length - 1].orderDate : null;
+    return {
+      ...cust,
+      totalOrders: custOrders.length,
+      totalBusinessValue,
+      pendingDues,
+      latestOrderDate,
+    };
+  });
+}
+
+export function buildSeedInventory(orders: RentalOrder[]): InventoryItem[] {
+  const LIVE_STATUSES: OrderStatus[] = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE'];
+  const created = isoDaysFromToday(-210);
+  return inventorySeed.map((seed) => {
+    let outOnRent = 0;
+    let permanentlyLost = 0;
+    for (const order of orders) {
+      for (const item of order.items) {
+        if (item.inventoryId !== seed.id) continue;
+        if (LIVE_STATUSES.includes(order.status)) outOnRent += item.rentedQty;
+        if (order.status === 'RETURNED_UNPAID' || order.status === 'SETTLED') {
+          permanentlyLost += item.missingQty;
+        }
+      }
+    }
+    return {
+      ...seed,
+      availableQty: Math.max(0, seed.totalQty - outOnRent - permanentlyLost),
+      createdAt: created,
+      updatedAt: created,
+    };
+  });
+}
+
+export const seedLossLog = buildSeedLossLog(seedOrders);
+export function buildSeedLossLog(orders: RentalOrder[]): LossLogEntry[] {
+  return orders
+    .filter((o) => o.status === 'SETTLED')
+    .flatMap((order) =>
+      order.items
+        .filter((item) => item.missingQty > 0)
+        .map((item) => ({
+          id: `loss-${order.id}-${item.inventoryId}`,
+          orderId: order.id,
+          orderNo: order.orderNo,
+          customerId: order.customerId,
+          customerName: order.customerName,
+          itemCode: item.inventoryCode,
+          itemName: item.inventoryName,
+          missingQty: item.missingQty,
+          missingChargeRate: item.missingChargeRate,
+          totalLossAmount: item.addedMissingCharge,
+          recordedAt: order.updatedAt,
+        })),
+    );
+}
+
+export const seedMonthlyRevenue = buildMonthlyRevenue();
+export function buildMonthlyRevenue(): MonthlyRevenue[] {
   const months: MonthlyRevenue[] = [];
   for (let i = 5; i >= 0; i--) {
     const d = new Date(today);
@@ -634,5 +616,3 @@ function buildMonthlyRevenue(): MonthlyRevenue[] {
   }
   return months;
 }
-
-export const seedMonthlyRevenue: MonthlyRevenue[] = buildMonthlyRevenue();

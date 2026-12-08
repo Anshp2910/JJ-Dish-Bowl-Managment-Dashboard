@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   LayoutDashboard,
   Users,
@@ -30,12 +30,10 @@ export default function SidebarLayout({
   onPageChange,
   onReset,
 }: SidebarLayoutProps) {
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
+  const [collapsed, setCollapsed] = useState(() => {
     const saved = localStorage.getItem('jj-sidebar-collapsed');
-    if (saved === 'true') setCollapsed(true);
-  }, []);
+    return saved === 'true';
+  });
 
   const toggleCollapse = () => {
     const next = !collapsed;
@@ -59,7 +57,7 @@ export default function SidebarLayout({
         {/* Navigation */}
         <nav className="sidebar-nav">
           <div className="sidebar-section-title">Main Menu</div>
-          {navItems.map((item) => {
+          {navItems.map((item, _index) => {
             const Icon = item.icon;
             const active = currentPage === item.id;
             return (

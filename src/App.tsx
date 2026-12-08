@@ -1,12 +1,39 @@
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo, Suspense } from 'react';
 import SidebarLayout from './components/SidebarLayout';
 import Dashboard from './components/Dashboard';
-import CustomersPage from './components/CustomersPage';
-import InventoryPage from './components/InventoryPage';
-import { getOrderListViewItems, getDashboardKPIs, getTopRentedItems, getMonthlyRevenue, getState, resetState } from './store';
-import OrdersPage from './components/OrdersPage';
+import {
+  getOrderListViewItems,
+  getDashboardKPIs,
+  getTopRentedItems,
+  getMonthlyRevenue,
+  getState,
+  resetState,
+} from './store';
 
 export type Page = 'dashboard' | 'customers' | 'inventory' | 'orders';
+
+const CustomersPage = React.lazy(
+  () => import('./components/CustomersPage'),
+);
+const InventoryPage = React.lazy(
+  () => import('./components/InventoryPage'),
+);
+const OrdersPage = React.lazy(
+  () => import('./components/OrdersPage'),
+);
+
+function LoadingPane() {
+  return (
+    <div className="workspace-content">
+      <div
+        className="card"
+        style={{ padding: 40, textAlign: 'center' }}
+      >
+        <div className="text-caption">Loading</div>
+      </div>
+    </div>
+  );
+}
 
 function App() {
   const [currentPage, setCurrentPage] = useState<Page>('dashboard');
@@ -35,13 +62,19 @@ function App() {
           />
         )}
         {currentPage === 'customers' && (
-          <CustomersPage state={state} />
+          <Suspense fallback={<LoadingPane />}>
+            <CustomersPage state={state} />
+          </Suspense>
         )}
         {currentPage === 'inventory' && (
-          <InventoryPage state={state} />
+          <Suspense fallback={<LoadingPane />}>
+            <InventoryPage state={state} />
+          </Suspense>
         )}
         {currentPage === 'orders' && (
-          <OrdersPage />
+          <Suspense fallback={<LoadingPane />}>
+            <OrdersPage />
+          </Suspense>
         )}
       </div>
     </SidebarLayout>
