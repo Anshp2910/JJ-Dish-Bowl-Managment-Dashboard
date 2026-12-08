@@ -35,6 +35,7 @@ src/
   components/orders/       NewOrderModal, OrderTrackingModal, OrderBillModal
   components/ui/           Modal, ConfirmDialog, StatusBadge
 server.ts                  Express + Postgres REST API (npm run api)
+api/                        Vercel serverless variant of the same API (for Vercel deploys)
 schema.sql                 Postgres schema (psql "$DATABASE_URL" -f schema.sql)
 scripts/mock-api.mjs       in-memory API with the same contract (no database needed)
 scripts/e2e-verify.mjs     45-check Playwright verification of the full lifecycle
