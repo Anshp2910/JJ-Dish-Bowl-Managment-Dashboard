@@ -27,7 +27,6 @@ import {
   seedCustomers,
   seedOrders,
   seedLossLog,
-  seedMonthlyRevenue,
 } from './seed';
 
 
@@ -213,7 +212,8 @@ function requireOnline(): Result<never> | null {
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   BOOKED: 'Booked',
-  OUT_FOR_DELIVERY: 'Dispatched / Out',
+  DISPATCHED: 'Dispatched',
+  OUT_FOR_DELIVERY: 'Out for Delivery',
   RETURN_INSPECTION: 'Return Inspection',
   RETURNED_UNPAID: 'Returned (Unpaid)',
   SETTLED: 'Settled',
@@ -239,6 +239,7 @@ export function getStatusBadgeVariant(
 ): 'terracotta' | 'peacock' | 'gold' | 'kumkum' | 'saffron' | 'outline' {
   const variants: Record<OrderStatus, 'terracotta' | 'peacock' | 'gold' | 'kumkum' | 'saffron' | 'outline'> = {
     BOOKED: 'gold',
+    DISPATCHED: 'terracotta',
     OUT_FOR_DELIVERY: 'terracotta',
     RETURN_INSPECTION: 'saffron',
     RETURNED_UNPAID: 'kumkum',
@@ -329,9 +330,9 @@ export async function addCustomer(input: {
   address: string;
 }): Promise<Result<Customer>> {
   const name = input.name.trim();
-  const phone = normalizePhone(input.phone);
+  const phone = input.phone.replace(/\D/g, '');
   if (!name) return err('Customer name is required');
-  if (!isValidPhone(phone)) return err('Enter a valid 10-digit Indian mobile number');
+  if (phone.length !== 10 || !/^\d{10}$/.test(phone)) return err('Enter a valid 10-digit mobile number');
   const offline = requireOnline();
   if (offline) return offline;
   try {

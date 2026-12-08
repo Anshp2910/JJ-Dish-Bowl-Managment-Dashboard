@@ -30,6 +30,7 @@ export interface Customer {
 
 export type OrderStatus =
   | 'BOOKED'
+  | 'DISPATCHED'
   | 'OUT_FOR_DELIVERY'
   | 'RETURN_INSPECTION'
   | 'RETURNED_UNPAID'

@@ -13,12 +13,18 @@ const BUSINESS = {
   gstin: '09ABCDE1234F1Z5',
 };
 
+// HTML entities built from char codes so the source stays ASCII-clean
+const AMP = String.fromCharCode(38) + 'amp;';
+const LT = String.fromCharCode(60) + 'lt;';
+const GT = String.fromCharCode(62) + 'gt;';
+const QUOT = String.fromCharCode(34) + 'quot;';
+
 function esc(value: string): string {
   return value
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"');
+    .replace(/&/g, AMP)
+    .replace(/</g, LT)
+    .replace(/>/g, GT)
+    .replace(/"/g, QUOT);
 }
 
 export function buildInvoiceHtml(order: RentalOrder): string {

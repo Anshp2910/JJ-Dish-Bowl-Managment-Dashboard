@@ -263,15 +263,16 @@ function InventoryModal({
         updatedAt: new Date().toISOString(),
       });
     } else {
-      const newItem = await addInventory({
+      const result = await addInventory({
         code: code.trim().toUpperCase(),
         name: name.trim(),
         totalQty: parseInt(totalQty, 10),
-        availableQty: parseInt(totalQty, 10),
         rentedPrice: parseInt(rentedPrice, 10),
         missingCharge: parseInt(missingCharge, 10),
       });
-      _onSave(newItem);
+      if (result.ok) {
+        _onSave(result.data);
+      }
     }
     onClose();
   };

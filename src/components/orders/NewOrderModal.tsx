@@ -140,12 +140,15 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
         setNewCustomerAddress('');
         return existing;
       }
-      const newCust = await addCustomer({
+      const result = await addCustomer({
         name: newCustomerName.trim(),
         phone: newCustomerPhone.trim(),
         address: newCustomerAddress.trim() || 'TBD',
       });
-      return newCust;
+      if (result.ok) {
+        return result.data;
+      }
+      return null;
     }
     const cust = selectedCustomer;
     if (!cust) return null;
