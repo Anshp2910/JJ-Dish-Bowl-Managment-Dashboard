@@ -214,7 +214,7 @@ function requireOnline(): Result<never> | null {
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   BOOKED: 'Booked',
-  DISPATCHED: 'Dispatched',
+  DISPATCHED: 'Dispatched / Out',
   OUT_FOR_DELIVERY: 'Out for Delivery',
   RETURN_INSPECTION: 'Return Inspection',
   RETURNED_UNPAID: 'Returned (Unpaid)',

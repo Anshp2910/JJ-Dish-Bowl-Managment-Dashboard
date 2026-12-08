@@ -24,3 +24,9 @@ lerna-debug.log*
 *.sw?
 
 .vercel
+
+# Secrets
+.env
+.env.*
+!.env.example
+.env*
