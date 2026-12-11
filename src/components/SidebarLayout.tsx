@@ -2,6 +2,8 @@
 // App shell — 240px collapsible sidebar + 64px sticky header
 // ===========================
 
+"use client";
+
 import { useState } from 'react';
 import {
   LayoutDashboard,

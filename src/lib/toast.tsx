@@ -2,6 +2,8 @@
 // Lightweight toast notifications (no dependency)
 // ===========================
 
+"use client";
+
 import {
   createContext,
   useCallback,

@@ -2,6 +2,8 @@
 // App root — hash routing, modal orchestration, toasts, API init
 // ===========================
 
+"use client";
+
 import { useCallback, useEffect, useState } from 'react';
 import SidebarLayout from './components/SidebarLayout';
 import Dashboard from './components/Dashboard';

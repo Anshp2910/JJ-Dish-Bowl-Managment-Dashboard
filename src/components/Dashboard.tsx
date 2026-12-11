@@ -2,6 +2,8 @@
 // Executive Dashboard — KPIs, analytics, live active orders
 // ===========================
 
+"use client";
+
 import { useMemo } from 'react';
 import {
   TrendingUp,

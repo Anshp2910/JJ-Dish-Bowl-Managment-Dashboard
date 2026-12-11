@@ -1,0 +1,586 @@
+// ===========================
+// Jay Jalaram Rentals — REST API (Express + Postgres)
+//   DATABASE_URL=postgresql://... npm run api
+// All rows are mapped to camelCase JSON for the client.
+// ===========================
+import express from 'express';
+import cors from 'cors';
+import { Pool } from 'pg';
+import path from 'path';
+import 'dotenv/config';
+import { generateOrderNo, rentalDaysBetween } from './src/lib/utils';
+const app = express();
+app.use(cors());
+app.use(express.json({ limit: '1mb' }));
+// Serve static files from dist directory
+// In Vercel serverless, try multiple possible locations
+import { existsSync } from 'fs';
+let distPath = null;
+const possiblePaths = [
+    process.env.NEXT_PUBLIC_DIST_PATH || '', // Custom env var for dist path
+    path.join(process.cwd(), 'dist'),
+    path.join(process.cwd(), 'jay-jalaram-app', 'dist'),
+    path.join(process.cwd(), '..', 'dist'),
+];
+for (const p of possiblePaths) {
+    if (p && existsSync(path.join(p, 'index.html'))) {
+        distPath = p;
+        break;
+    }
+}
+// Fallback: serve from where the server.js is located
+if (!distPath) {
+    distPath = path.dirname(new URL(import.meta.url).pathname);
+}
+app.use(express.static(distPath, { index: false }));
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false },
+    // Serverless-friendly: small pool, quick idle timeout
+    max: 5,
+    idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 5000,
+});
+// ----------------------------
+// Helpers
+// ----------------------------
+const now = () => new Date().toISOString();
+async function query(text, params) {
+    const res = await pool.query(text, params);
+    return res.rows;
+}
+async function one(text, params) {
+    const rows = await query(text, params);
+    return rows[0] ?? null;
+}
+const mapInventory = (r) => ({
+    id: r.id,
+    code: r.code,
+    name: r.name,
+    totalQty: Number(r.total_qty),
+    availableQty: Number(r.available_qty),
+    rentedPrice: Number(r.rented_price),
+    missingCharge: Number(r.missing_charge),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+});
+const mapCustomer = (r) => ({
+    id: r.id,
+    name: r.name,
+    phone: r.phone,
+    address: r.address,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+});
+const mapOrderItem = (r) => ({
+    inventoryId: r.inventory_id,
+    inventoryCode: r.inventory_code,
+    inventoryName: r.inventory_name,
+    rentedPrice: Number(r.rented_price),
+    rentedQty: Number(r.rented_qty),
+    returnedGoodQty: Number(r.returned_good_qty),
+    missingQty: Number(r.missing_qty),
+    missingChargeRate: Number(r.missing_charge_rate),
+    addedMissingCharge: Number(r.added_missing_charge),
+});
+// Batch load order items for multiple orders to avoid N+1 queries
+async function loadOrderItemsBatch(orderIds) {
+    if (orderIds.length === 0)
+        return new Map();
+    const placeholders = orderIds.map((_, i) => `$${i + 1}`).join(', ');
+    const rows = await query(`SELECT oi.order_id, oi.inventory_id, oi.inventory_code, oi.inventory_name, oi.rented_qty,
+            oi.returned_good_qty, oi.missing_qty, oi.missing_charge_rate, oi.added_missing_charge,
+            oi.rented_price
+       FROM order_items oi WHERE oi.order_id IN (${placeholders})`, orderIds);
+    const map = new Map();
+    for (const row of rows) {
+        const existing = map.get(row.order_id) ?? [];
+        existing.push(mapOrderItem(row));
+        map.set(row.order_id, existing);
+    }
+    return map;
+}
+async function mapOrder(r, itemsMap) {
+    const items = itemsMap?.get(r.id) ?? [];
+    return {
+        id: r.id,
+        orderNo: r.order_no,
+        customerId: r.customer_id,
+        customerName: r.customer_name,
+        customerPhone: r.customer_phone,
+        customerAddress: r.customer_address,
+        orderDate: r.order_date,
+        returnDate: r.return_date,
+        durationDays: Number(r.duration_days),
+        status: r.status,
+        items,
+        baseRentalTotal: Number(r.base_rental_total),
+        missingDamageTotal: Number(r.missing_damage_total),
+        grandTotal: Number(r.grand_total),
+        advancePaid: Number(r.advance_paid),
+        balanceDue: Number(r.balance_due),
+        settledAt: r.settled_at ?? undefined,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+    };
+}
+const LIVE_STATUSES = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE', 'DISPATCHED'];
+// ----------------------------
+// Inventory
+// ----------------------------
+app.get('/api/inventory', async (_req, res) => {
+    const rows = await query('SELECT * FROM inventory ORDER BY code');
+    res.json(rows.map(mapInventory));
+});
+app.post('/api/inventory', async (req, res) => {
+    const { code, name, totalQty, rentedPrice, missingCharge } = req.body ?? {};
+    if (!code || !name || !Number.isInteger(totalQty) || totalQty < 1) {
+        return res.status(400).json({ error: 'Item code, name and a valid total quantity are required' });
+    }
+    const clash = await query('SELECT 1 FROM inventory WHERE UPPER(code) = UPPER($1) LIMIT 1', [code]);
+    if (clash.length > 0)
+        return res.status(409).json({ error: `Item code ${code} already exists` });
+    const id = `inv-${Date.now()}`;
+    const stamp = now();
+    await query(`INSERT INTO inventory (id, code, name, total_qty, available_qty, rented_price, missing_charge, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $7)`, [id, code, name, totalQty, rentedPrice ?? 0, missingCharge ?? 0, stamp]);
+    res.json({
+        id,
+        code,
+        name,
+        totalQty,
+        availableQty: totalQty,
+        rentedPrice: rentedPrice ?? 0,
+        missingCharge: missingCharge ?? 0,
+        createdAt: stamp,
+        updatedAt: stamp,
+    });
+});
+app.patch('/api/inventory/:id', async (req, res) => {
+    const { id } = req.params;
+    const { code, name, totalQty, rentedPrice, missingCharge } = req.body ?? {};
+    const current = await one('SELECT * FROM inventory WHERE id = $1', [id]);
+    if (!current)
+        return res.status(404).json({ error: 'Not found' });
+    if (code !== undefined) {
+        const clash = await query('SELECT 1 FROM inventory WHERE UPPER(code) = UPPER($1) AND id <> $2 LIMIT 1', [code, id]);
+        if (clash.length > 0)
+            return res.status(409).json({ error: `Item code ${code} already exists` });
+    }
+    if (totalQty !== undefined) {
+        const outOnRent = Number(current.total_qty) - Number(current.available_qty);
+        if (totalQty < outOnRent) {
+            return res.status(409).json({ error: `Cannot reduce total below ${outOnRent} pcs out on rent` });
+        }
+    }
+    const sets = [];
+    const params = [];
+    const push = (column, value) => {
+        sets.push(`${column} = $${params.length + 1}`);
+        params.push(value);
+    };
+    if (code !== undefined)
+        push('code', code);
+    if (name !== undefined)
+        push('name', name);
+    if (rentedPrice !== undefined)
+        push('rented_price', rentedPrice);
+    if (missingCharge !== undefined)
+        push('missing_charge', missingCharge);
+    if (totalQty !== undefined) {
+        push('total_qty', totalQty);
+        // invariant: available = total − out on rent
+        const outOnRent = Number(current.total_qty) - Number(current.available_qty);
+        push('available_qty', totalQty - outOnRent);
+    }
+    if (sets.length === 0)
+        return res.status(400).json({ error: 'No fields to update' });
+    push('updated_at', now());
+    params.push(id);
+    await query(`UPDATE inventory SET ${sets.join(', ')} WHERE id = $${params.length}`, params);
+    const row = await one('SELECT * FROM inventory WHERE id = $1', [id]);
+    res.json(mapInventory(row));
+});
+app.delete('/api/inventory/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        const inUse = await query(`SELECT 1 FROM orders WHERE status = ANY($1) AND id IN (
+         SELECT order_id FROM order_items WHERE inventory_id = $2
+       ) LIMIT 1`, [LIVE_STATUSES, id]);
+        if (inUse.length > 0)
+            return res.status(409).json({ error: 'Item is out on an active order' });
+        const history = await query('SELECT 1 FROM order_items WHERE inventory_id = $1 LIMIT 1', [id]);
+        if (history.length > 0)
+            return res.status(409).json({ error: 'Item appears in past orders and cannot be deleted' });
+        await query('DELETE FROM inventory WHERE id = $1', [id]);
+        res.json({ ok: true });
+    }
+    catch (e) {
+        if (e?.code === '23503') {
+            return res.status(409).json({ error: 'Item is referenced by existing orders and cannot be deleted' });
+        }
+        console.error(e);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+// ----------------------------
+// Customers
+// ----------------------------
+app.get('/api/customers', async (_req, res) => {
+    const rows = await query('SELECT * FROM customers ORDER BY name');
+    res.json(rows.map(mapCustomer));
+});
+app.post('/api/customers', async (req, res) => {
+    const { name, phone, address } = req.body ?? {};
+    if (!name?.trim() || !/^[6-9]\d{9}$/.test(String(phone ?? ''))) {
+        return res.status(400).json({ error: 'Valid customer name and 10-digit mobile number are required' });
+    }
+    const existing = await one('SELECT * FROM customers WHERE phone = $1', [phone]);
+    if (existing)
+        return res.json(mapCustomer(existing));
+    const id = `cust-${Date.now()}`;
+    const stamp = now();
+    await query('INSERT INTO customers (id, name, phone, address, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)', [id, name.trim(), phone, address ?? '', stamp]);
+    res.json({ id, name: name.trim(), phone, address: address ?? '', createdAt: stamp, updatedAt: stamp });
+});
+app.patch('/api/customers/:id', async (req, res) => {
+    const { id } = req.params;
+    const { name, phone, address } = req.body ?? {};
+    const sets = [];
+    const params = [];
+    const push = (column, value) => {
+        sets.push(`${column} = $${params.length + 1}`);
+        params.push(value);
+    };
+    if (name !== undefined) {
+        if (!name.trim())
+            return res.status(400).json({ error: 'Name cannot be empty' });
+        push('name', name.trim());
+    }
+    if (phone !== undefined) {
+        if (!/^[6-9]\d{9}$/.test(String(phone)))
+            return res.status(400).json({ error: 'Enter a valid 10-digit mobile number' });
+        const clash = await query('SELECT 1 FROM customers WHERE phone = $1 AND id <> $2 LIMIT 1', [phone, id]);
+        if (clash.length > 0)
+            return res.status(409).json({ error: 'Another customer already uses this mobile number' });
+        push('phone', phone);
+    }
+    if (address !== undefined)
+        push('address', address);
+    if (sets.length === 0)
+        return res.status(400).json({ error: 'No fields to update' });
+    push('updated_at', now());
+    params.push(id);
+    await query(`UPDATE customers SET ${sets.join(', ')} WHERE id = $${params.length}`, params);
+    const row = await one('SELECT * FROM customers WHERE id = $1', [id]);
+    if (!row)
+        return res.status(404).json({ error: 'Not found' });
+    res.json(mapCustomer(row));
+});
+app.delete('/api/customers/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        const active = await query('SELECT 1 FROM orders WHERE customer_id = $1 AND status <> $2 LIMIT 1', [id, 'SETTLED']);
+        if (active.length > 0)
+            return res.status(409).json({ error: 'Customer has active orders' });
+        const history = await query('SELECT 1 FROM orders WHERE customer_id = $1 LIMIT 1', [id]);
+        if (history.length > 0)
+            return res.status(409).json({ error: 'Customer has past orders and cannot be deleted' });
+        await query('DELETE FROM customers WHERE id = $1', [id]);
+        res.json({ ok: true });
+    }
+    catch (e) {
+        if (e?.code === '23503') {
+            return res.status(409).json({ error: 'Customer is referenced by existing records and cannot be deleted' });
+        }
+        console.error(e);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+// ----------------------------
+// Orders
+// ----------------------------
+app.get('/api/orders', async (_req, res) => {
+    const rows = await query('SELECT * FROM orders ORDER BY created_at DESC');
+    const orderIds = rows.map((r) => r.id);
+    const itemsMap = await loadOrderItemsBatch(orderIds);
+    const orders = rows.map((r) => mapOrder(r, itemsMap));
+    res.json(await Promise.all(orders));
+});
+app.get('/api/orders/:id', async (req, res) => {
+    const row = await one('SELECT * FROM orders WHERE id = $1', [req.params.id]);
+    if (!row)
+        return res.status(404).json({ error: 'Not found' });
+    const itemsMap = await loadOrderItemsBatch([row.id]);
+    res.json(await mapOrder(row, itemsMap));
+});
+app.post('/api/orders', async (req, res) => {
+    const body = req.body ?? {};
+    const { customerId, customerAddress, orderDate, returnDate, advancePaid, orderNo: suppliedOrderNo } = body;
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (!customerId || !orderDate || !returnDate || items.length === 0) {
+        return res.status(400).json({ error: 'Customer, dates and at least one item are required' });
+    }
+    if (new Date(returnDate).getTime() <= new Date(orderDate).getTime()) {
+        return res.status(400).json({ error: 'Return date must be after the order date' });
+    }
+    const customer = await one('SELECT * FROM customers WHERE id = $1', [customerId]);
+    if (!customer)
+        return res.status(400).json({ error: 'Customer not found' });
+    const durationDays = rentalDaysBetween(orderDate, returnDate);
+    const seen = new Set();
+    const orderItems = [];
+    let baseRentalTotal = 0;
+    for (const line of items) {
+        const inventoryId = String(line.inventoryId);
+        if (seen.has(inventoryId)) {
+            return res.status(400).json({ error: 'Same item added twice — adjust its quantity instead' });
+        }
+        seen.add(inventoryId);
+        const inv = await one('SELECT * FROM inventory WHERE id = $1', [inventoryId]);
+        if (!inv)
+            return res.status(400).json({ error: 'An inventory item could not be found' });
+        const rentedQty = Math.floor(Number(line.rentedQty));
+        if (!Number.isInteger(rentedQty) || rentedQty < 1) {
+            return res.status(400).json({ error: `Enter a valid quantity for ${inv.code}` });
+        }
+        if (rentedQty > Number(inv.available_qty)) {
+            return res.status(409).json({ error: `Only ${inv.available_qty} pcs of ${inv.code} available` });
+        }
+        const rentedPrice = Number(inv.rented_price);
+        baseRentalTotal += rentedQty * rentedPrice * durationDays;
+        orderItems.push({
+            inventoryId: inv.id,
+            inventoryCode: inv.code,
+            inventoryName: inv.name,
+            rentedPrice,
+            rentedQty,
+            returnedGoodQty: rentedQty,
+            missingQty: 0,
+            missingChargeRate: Number(inv.missing_charge),
+            addedMissingCharge: 0,
+        });
+    }
+    const orderNo = String(suppliedOrderNo ?? '').trim().toUpperCase() ||
+        generateOrderNo((await query('SELECT order_no FROM orders')).map((r) => r.order_no));
+    const clash = await query('SELECT 1 FROM orders WHERE order_no = $1 LIMIT 1', [orderNo]);
+    if (clash.length > 0)
+        return res.status(409).json({ error: `Order number ${orderNo} is already used` });
+    const paid = Math.max(0, Math.min(Math.round(Number(advancePaid) || 0), baseRentalTotal));
+    const balanceDue = baseRentalTotal - paid;
+    const id = `ord-${Date.now()}`;
+    const stamp = now();
+    await query(`INSERT INTO orders (id, order_no, customer_id, customer_name, customer_phone, customer_address,
+       order_date, return_date, duration_days, status, base_rental_total, missing_damage_total,
+       grand_total, advance_paid, balance_due, settled_at, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'BOOKED', $10, 0, $10, $11, $12, NULL, $13, $13)`, [
+        id, orderNo, customer.id, customer.name, customer.phone,
+        String(customerAddress ?? '').trim() || customer.address,
+        orderDate, returnDate, durationDays, baseRentalTotal, paid, balanceDue, stamp,
+    ]);
+    for (const item of orderItems) {
+        await query(`INSERT INTO order_items (order_id, inventory_id, inventory_code, inventory_name,
+         rented_qty, returned_good_qty, missing_qty, missing_charge_rate, added_missing_charge, rented_price)
+       VALUES ($1, $2, $3, $4, $5, $5, 0, $6, 0, $7)`, [id, item.inventoryId, item.inventoryCode, item.inventoryName,
+            item.rentedQty, item.missingChargeRate, item.rentedPrice]);
+        await query('UPDATE inventory SET available_qty = GREATEST(0, available_qty - $1), updated_at = $2 WHERE id = $3', [item.rentedQty, stamp, item.inventoryId]);
+    }
+    const order = {
+        id,
+        orderNo,
+        customerId: customer.id,
+        customerName: customer.name,
+        customerPhone: customer.phone,
+        customerAddress: String(customerAddress ?? '').trim() || customer.address,
+        orderDate,
+        returnDate,
+        durationDays,
+        status: 'BOOKED',
+        items: orderItems,
+        baseRentalTotal,
+        missingDamageTotal: 0,
+        grandTotal: baseRentalTotal,
+        advancePaid: paid,
+        balanceDue,
+        createdAt: stamp,
+        updatedAt: stamp,
+    };
+    res.json(order);
+});
+/** Booked → Dispatched / Out → Return Inspection */
+app.patch('/api/orders/:id/status', async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body ?? {};
+    const row = await one('SELECT * FROM orders WHERE id = $1', [id]);
+    if (!row)
+        return res.status(404).json({ error: 'Not found' });
+    const transitions = {
+        BOOKED: 'OUT_FOR_DELIVERY',
+        OUT_FOR_DELIVERY: 'RETURN_INSPECTION',
+        OVERDUE: 'RETURN_INSPECTION',
+    };
+    const target = transitions[row.status];
+    if (!target || status !== target) {
+        return res.status(409).json({
+            error: target
+                ? `This order can only move to ${target} next`
+                : 'This order cannot move forward from its current status',
+        });
+    }
+    const stamp = now();
+    await query('UPDATE orders SET status = $1, updated_at = $2 WHERE id = $3', [target, stamp, id]);
+    res.json({ id, status: target, updatedAt: stamp });
+});
+/** Confirm the return inspection: restock good pcs, charge missing pcs, log losses. */
+app.post('/api/orders/:id/return', async (req, res) => {
+    const { id } = req.params;
+    const returnDetails = Array.isArray(req.body?.returnDetails) ? req.body.returnDetails : [];
+    const order = await one('SELECT * FROM orders WHERE id = $1', [id]);
+    if (!order)
+        return res.status(404).json({ error: 'Not found' });
+    const itemsMap = await loadOrderItemsBatch([id]);
+    if (order.status === 'SETTLED' || order.status === 'RETURNED_UNPAID') {
+        return res.json(await mapOrder(order, itemsMap)); // idempotent
+    }
+    if (!LIVE_STATUSES.includes(order.status)) {
+        return res.status(409).json({ error: 'This order has already been inspected and confirmed' });
+    }
+    const items = itemsMap.get(id) ?? [];
+    const stamp = now();
+    let missingDamageTotal = 0;
+    for (const item of items) {
+        const detail = returnDetails.find((r) => r.inventoryId === item.inventoryId);
+        const returnedGood = Math.min(Math.max(detail?.returnedGoodQty ?? item.rentedQty, 0), item.rentedQty);
+        const missingQty = item.rentedQty - returnedGood;
+        const addedMissingCharge = missingQty * item.missingChargeRate;
+        missingDamageTotal += addedMissingCharge;
+        await query(`UPDATE order_items SET returned_good_qty = $1, missing_qty = $2, added_missing_charge = $3
+       WHERE order_id = $4 AND inventory_id = $5`, [returnedGood, missingQty, addedMissingCharge, id, item.inventoryId]);
+        await query('UPDATE inventory SET available_qty = LEAST(total_qty, available_qty + $1), updated_at = $2 WHERE id = $3', [returnedGood, stamp, item.inventoryId]);
+        if (missingQty > 0) {
+            await query(`INSERT INTO loss_log (id, order_id, order_no, customer_id, customer_name,
+           item_code, item_name, missing_qty, missing_charge_rate, total_loss_amount, recorded_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, [`loss-${id}-${item.inventoryId}`, id, order.order_no, order.customer_id, order.customer_name,
+                item.inventoryCode, item.inventoryName, missingQty, item.missingChargeRate, addedMissingCharge, stamp]);
+        }
+    }
+    const grandTotal = Number(order.base_rental_total) + missingDamageTotal;
+    const balanceDue = Math.max(0, grandTotal - Number(order.advance_paid));
+    await query(`UPDATE orders SET missing_damage_total = $1, grand_total = $2, balance_due = $3,
+       status = 'RETURNED_UNPAID', updated_at = $4 WHERE id = $5`, [missingDamageTotal, grandTotal, balanceDue, stamp, id]);
+    const updated = await one('SELECT * FROM orders WHERE id = $1', [id]);
+    const itemsMapReturn = await loadOrderItemsBatch([updated.id]);
+    res.json(await mapOrder(updated, itemsMapReturn));
+});
+/** Collect the remaining balance and settle the order. */
+app.post('/api/orders/:id/settle', async (req, res) => {
+    const { id } = req.params;
+    const order = await one('SELECT * FROM orders WHERE id = $1', [id]);
+    if (!order)
+        return res.status(404).json({ error: 'Not found' });
+    if (order.status !== 'RETURNED_UNPAID') {
+        return res.status(409).json({ error: 'Only returned (unpaid) orders can be settled' });
+    }
+    const stamp = now();
+    await query('UPDATE orders SET balance_due = 0, status = $1, settled_at = $2, updated_at = $2 WHERE id = $3', ['SETTLED', stamp, id]);
+    const updated = await one('SELECT * FROM orders WHERE id = $1', [id]);
+    const itemsMapSettle = await loadOrderItemsBatch([updated.id]);
+    res.json(await mapOrder(updated, itemsMapSettle));
+});
+// ----------------------------
+// Reset — clears all tables (no re-seeding)
+// ----------------------------
+app.post('/api/reset', async (_req, res) => {
+    try {
+        // Delete in reverse order of foreign key dependencies
+        await query('DELETE FROM loss_log');
+        await query('DELETE FROM order_items');
+        await query('DELETE FROM orders');
+        await query('DELETE FROM customers');
+        await query('DELETE FROM inventory');
+        res.json({ seeded: false, message: 'Database cleared — all tables empty' });
+    }
+    catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Failed to reset database' });
+    }
+});
+// ----------------------------
+// Computed views
+// ----------------------------
+app.get('/api/dashboard', async (_req, res) => {
+    const orders = await query('SELECT status, balance_due, grand_total FROM orders');
+    const inv = await query('SELECT total_qty, available_qty FROM inventory');
+    let itemsOut = 0;
+    let itemsAvailable = 0;
+    let lowStockCount = 0;
+    for (const i of inv) {
+        itemsOut += Number(i.total_qty) - Number(i.available_qty);
+        itemsAvailable += Number(i.available_qty);
+        if (Number(i.available_qty) < Math.max(20, Number(i.total_qty) * 0.2))
+            lowStockCount += 1;
+    }
+    res.json({
+        totalRevenue: orders.reduce((s, o) => s + Number(o.grand_total), 0),
+        activeOrdersOut: orders.filter((o) => o.status === 'BOOKED' || o.status === 'OUT_FOR_DELIVERY' || o.status === 'DISPATCHED').length,
+        pendingBalanceDues: orders
+            .filter((o) => o.status !== 'SETTLED')
+            .reduce((s, o) => s + Number(o.balance_due), 0),
+        itemsOut,
+        itemsAvailable,
+        lowStockCount,
+    });
+});
+app.get('/api/top-rented', async (_req, res) => {
+    const rows = await query(`SELECT i.code, i.name, SUM(oi.rented_qty) AS qty
+       FROM order_items oi JOIN inventory i ON i.id = oi.inventory_id
+      GROUP BY i.code, i.name ORDER BY qty DESC LIMIT 6`);
+    const maxCount = Math.max(...rows.map((r) => Number(r.qty)), 1);
+    res.json(rows.map((r) => ({
+        code: r.code,
+        name: r.name,
+        timesRented: Number(r.qty),
+        percentage: (Number(r.qty) / maxCount) * 100,
+    })));
+});
+app.get('/api/loss-log', async (_req, res) => {
+    const rows = await query('SELECT * FROM loss_log ORDER BY recorded_at DESC');
+    res.json(rows.map((r) => ({
+        id: r.id,
+        orderId: r.order_id,
+        orderNo: r.order_no,
+        customerId: r.customer_id,
+        customerName: r.customer_name,
+        itemCode: r.item_code,
+        itemName: r.item_name,
+        missingQty: Number(r.missing_qty),
+        missingChargeRate: Number(r.missing_charge_rate),
+        totalLossAmount: Number(r.total_loss_amount),
+        recordedAt: r.recorded_at,
+    })));
+});
+// ----------------------------
+// Frontend - serve index.html for SPA routes
+// ----------------------------
+app.get('*', (_req, res) => {
+    const indexPath = path.join(distPath, 'index.html');
+    // Check if index.html exists, otherwise try to find it relative to dist
+    if (require('fs').existsSync(indexPath)) {
+        res.sendFile(indexPath);
+    }
+    else {
+        res.status(404).send('Not found');
+    }
+});
+// ----------------------------
+// Start
+// ----------------------------
+const PORT = Number(process.env.PORT) || 3001;
+// In serverless environments (Vercel), don't start the server
+// The handler is exported for the serverless platform to use
+if (process.env.NODE_ENV !== 'test' && !process.env.VERCEL) {
+    app.listen(PORT, () => {
+        console.log(`Jay Jalaram API running on http://localhost:${PORT}`);
+    });
+}
+export default app;

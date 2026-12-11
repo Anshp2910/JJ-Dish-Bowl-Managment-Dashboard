@@ -2,6 +2,8 @@
 // Inventory — full CRUD for dishes & bowls
 // ===========================
 
+"use client";
+
 import { useMemo, useState } from 'react';
 import {
   Plus,
@@ -182,7 +184,10 @@ export default function InventoryPage() {
             setDeleteTarget(null);
             const result = await deleteInventory(target.id);
             if (result.ok) toast.success('Item deleted', `${target.name} was removed.`);
-            else toast.error('Cannot delete item', result.error);
+            else {
+              const errorResult = result as { ok: false; error: string };
+              toast.error('Cannot delete item', errorResult.error);
+            }
           }}
         />
       )}
@@ -246,7 +251,9 @@ function InventoryModal({
       toast.success(item ? `${result.data.name} updated` : `${result.data.name} added to inventory`);
       onClose();
     } else {
-      setErrors({ form: result.error });
+      // TypeScript needs explicit type guard for discriminated union
+      const errorResult = result as { ok: false; error: string };
+      setErrors({ form: errorResult.error });
     }
   };
 

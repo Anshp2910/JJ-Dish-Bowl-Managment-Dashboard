@@ -2,6 +2,8 @@
 // Confirmation dialog (replaces window.confirm)
 // ===========================
 
+"use client";
+
 import type { ReactNode } from 'react';
 import Modal from './Modal';
 

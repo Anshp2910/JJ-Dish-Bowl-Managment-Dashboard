@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -54,13 +57,13 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vercel/node": "^38.0.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    
     "autoprefixer": "^10.4.20",
     "eslint": "^9.31.0",
     "eslint-config-next": "^16.5.1",
     "oxlint": "^1.94.0",
     "postcss": "^8.4.41",
     "tsx": "^4.23.15",
-    "typescript": "~7.0.2"
+    "typescript": "~6.0.3"
   }
 }

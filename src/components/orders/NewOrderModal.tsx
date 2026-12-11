@@ -2,6 +2,8 @@
 // New Order Modal — customer + inventory selector with live pricing
 // ===========================
 
+"use client";
+
 import { useMemo, useState } from 'react';
 import {
   Plus,
@@ -171,7 +173,8 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
       const created = await addCustomer({ name: newName, phone: newPhone, address: newAddress });
       if (!created.ok) {
         setSaving(false);
-        setErrors({ newName: created.error });
+        const errorResult = created as { ok: false; error: string };
+        setErrors({ newName: errorResult.error });
         return;
       }
       customerId = created.data.id;
@@ -197,7 +200,9 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
       );
       onClose();
     } else {
-      setErrors({ form: result.error });
+      // TypeScript needs explicit type guard for discriminated union
+      const errorResult = result as { ok: false; error: string };
+      setErrors({ form: errorResult.error });
     }
   };
 

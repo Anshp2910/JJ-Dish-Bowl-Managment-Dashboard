@@ -2,6 +2,8 @@
 // Order Bill — printable invoice preview
 // ===========================
 
+"use client";
+
 import { Printer, FileText } from 'lucide-react';
 import { useStoreData, getOrder } from '../../store';
 import { printInvoice } from '../../lib/invoice';

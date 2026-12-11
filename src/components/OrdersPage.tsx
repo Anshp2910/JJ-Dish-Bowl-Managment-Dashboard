@@ -2,6 +2,8 @@
 // Orders — full order list with search, status filters and actions
 // ===========================
 
+"use client";
+
 import { useMemo, useState } from 'react';
 import { Package, Search, ShoppingBag } from 'lucide-react';
 import { formatCurrency, formatDate } from '../lib/utils';

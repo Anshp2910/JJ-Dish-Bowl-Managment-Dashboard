@@ -2,6 +2,8 @@
 // Customers — directory, add/edit modal, history drawer
 // ===========================
 
+"use client";
+
 import { useMemo, useState } from 'react';
 import {
   Plus,
@@ -229,8 +231,13 @@ export default function CustomersPage() {
             const target = deleteTarget;
             setDeleteTarget(null);
             const result = await deleteCustomer(target.id);
-            if (result.ok) toast.success('Customer deleted', `${target.name} was removed.`);
-            else toast.error('Cannot delete customer', result.error);
+            if (result.ok) {
+              toast.success('Customer deleted', `${target.name} was removed.`);
+            } else {
+              // TypeScript needs explicit type guard for discriminated union
+              const errorResult = result as { ok: false; error: string };
+              toast.error('Cannot delete customer', errorResult.error);
+            }
           }}
         />
       )}
@@ -275,7 +282,9 @@ function CustomerModal({
       );
       onClose();
     } else {
-      setErrors({ form: result.error });
+      // TypeScript needs explicit type guard for discriminated union
+      const errorResult = result as { ok: false; error: string };
+      setErrors({ form: errorResult.error });
     }
   };
 

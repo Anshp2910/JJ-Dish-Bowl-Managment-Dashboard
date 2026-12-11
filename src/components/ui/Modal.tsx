@@ -2,6 +2,8 @@
 // Shared Modal shell — Escape to close, overlay click to close, scroll lock
 // ===========================
 
+"use client";
+
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 

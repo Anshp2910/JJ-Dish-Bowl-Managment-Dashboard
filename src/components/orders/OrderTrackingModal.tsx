@@ -2,6 +2,8 @@
 // Order Tracking & Return Inspection
 // ===========================
 
+"use client";
+
 import { useMemo, useState } from 'react';
 import {
   X,
@@ -121,7 +123,8 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
       if (result.ok) {
         toast.success(`Order ${order.orderNo} updated`, `Status moved to ${getStatusLabel(result.data.status)}.`);
       } else {
-        toast.error('Cannot update order', result.error);
+        const errorResult = result as { ok: false; error: string };
+        toast.error('Cannot update order', errorResult.error);
       }
       return;
     }
@@ -153,7 +156,8 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
             : 'All pieces returned in good condition and restocked.',
         );
       } else {
-        toast.error('Cannot confirm return', result.error);
+        const errorResult = result as { ok: false; error: string };
+        toast.error('Cannot confirm return', errorResult.error);
       }
       return;
     }
@@ -168,7 +172,10 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
       setBusy(false);
       setAckAction(null);
       if (result.ok) toast.success(`Order ${order.orderNo} settled`, 'Balance cleared. Items restocked.');
-      else toast.error('Cannot settle order', result.error);
+      else {
+        const errorResult = result as { ok: false; error: string };
+        toast.error('Cannot settle order', errorResult.error);
+      }
     }
   };
 

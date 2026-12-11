@@ -8,6 +8,8 @@
 //     the UI remains explorable, and mutations surface a clear error.
 // ===========================
 
+"use client";
+
 import { useSyncExternalStore } from 'react';
 import type {
   InventoryItem,
@@ -31,16 +33,26 @@ import {
 import { getStatusLabel, getStatusBadgeVariant } from './lib/status';
 
 
+/** Result type for API operations - { ok: true, data: T } | { ok: false, error: string } */
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
-const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
-const err = (error: string): Result<never> => ({ ok: false, error });
+/** Type guard for Result - check if result is a success */
+export function isResultOk<T>(result: Result<T>): result is { ok: true; data: T } {
+  return result.ok === true;
+}
+
+/** Create a success result */
+export const resultOk = <T,>(data: T): Result<T> => ({ ok: true, data });
+
+/** Create an error result */
+export const resultErr = (error: string): Result<never> => ({ ok: false, error });
 
 // ===========================
 // Reactive core
 // ===========================
 
-const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:3001';
+/* eslint-disable @typescript/no-unsafe-assignment, @typescript/no-unsafe-member-access */
+const API_BASE: string = ((process.env as Record<string, string>).NEXT_PUBLIC_API_URL) || 'http://localhost:3001';
 const CACHE_KEY = 'jay-jalaram-cache-v1';
 const FETCH_TIMEOUT_MS = 5000;
 
@@ -204,7 +216,7 @@ async function refresh(): Promise<void> {
 
 function requireOnline(): Result<never> | null {
   if (connection !== 'online') {
-    return err('Server unavailable — connect the API (npm run api) to make changes');
+    return resultErr('Server unavailable — connect the API (npm run api) to make changes');
   }
   return null;
 }
@@ -252,9 +264,9 @@ export async function addInventory(input: {
       body: JSON.stringify(input),
     });
     await refresh();
-    return ok(item);
+    return resultOk(item);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not add item');
+    return resultErr(e instanceof Error ? e.message : 'Could not add item');
   }
 }
 
@@ -270,9 +282,9 @@ export async function updateInventory(
       body: JSON.stringify(patch),
     });
     await refresh();
-    return ok(item);
+    return resultOk(item);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not update item');
+    return resultErr(e instanceof Error ? e.message : 'Could not update item');
   }
 }
 
@@ -282,9 +294,9 @@ export async function deleteInventory(id: string): Promise<Result<void>> {
   try {
     await apiFetch(`/inventory/${id}`, { method: 'DELETE' });
     await refresh();
-    return ok(undefined);
+    return resultOk(undefined);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not delete item');
+    return resultErr(e instanceof Error ? e.message : 'Could not delete item');
   }
 }
 
@@ -307,8 +319,8 @@ export async function addCustomer(input: {
 }): Promise<Result<Customer>> {
   const name = input.name.trim();
   const phone = input.phone.replace(/\D/g, '');
-  if (!name) return err('Customer name is required');
-  if (phone.length !== 10 || !/^\d{10}$/.test(phone)) return err('Enter a valid 10-digit mobile number');
+  if (!name) return resultErr('Customer name is required');
+  if (phone.length !== 10 || !/^\d{10}$/.test(phone)) return resultErr('Enter a valid 10-digit mobile number');
   const offline = requireOnline();
   if (offline) return offline;
   try {
@@ -317,9 +329,9 @@ export async function addCustomer(input: {
       body: JSON.stringify({ name, phone, address: input.address.trim() }),
     });
     await refresh();
-    return ok(customer);
+    return resultOk(customer);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not add customer');
+    return resultErr(e instanceof Error ? e.message : 'Could not add customer');
   }
 }
 
@@ -335,9 +347,9 @@ export async function updateCustomer(
       body: JSON.stringify(patch),
     });
     await refresh();
-    return ok(customer);
+    return resultOk(customer);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not update customer');
+    return resultErr(e instanceof Error ? e.message : 'Could not update customer');
   }
 }
 
@@ -347,9 +359,9 @@ export async function deleteCustomer(id: string): Promise<Result<void>> {
   try {
     await apiFetch(`/customers/${id}`, { method: 'DELETE' });
     await refresh();
-    return ok(undefined);
+    return resultOk(undefined);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not delete customer');
+    return resultErr(e instanceof Error ? e.message : 'Could not delete customer');
   }
 }
 
@@ -376,9 +388,9 @@ export async function createOrder(input: {
   items: Array<{ inventoryId: string; rentedQty: number }>;
   advancePaid: number;
 }): Promise<Result<RentalOrder>> {
-  if (input.items.length === 0) return err('Add at least one item to the order');
+  if (input.items.length === 0) return resultErr('Add at least one item to the order');
   const orderNo = input.orderNo?.trim().toUpperCase();
-  if (orderNo && !/^ORD-\d{3,}$/.test(orderNo)) return err('Order number must look like ORD-1029');
+  if (orderNo && !/^ORD-\d{3,}$/.test(orderNo)) return resultErr('Order number must look like ORD-1029');
   const offline = requireOnline();
   if (offline) return offline;
   try {
@@ -387,23 +399,23 @@ export async function createOrder(input: {
       body: JSON.stringify({ ...input, orderNo: orderNo || undefined }),
     });
     await refresh();
-    return ok(order);
+    return resultOk(order);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not create order');
+    return resultErr(e instanceof Error ? e.message : 'Could not create order');
   }
 }
 
 /** Booked → Dispatched / Out → Return Inspection */
 export async function advanceOrderStatus(id: string): Promise<Result<RentalOrder>> {
   const order = getOrder(id);
-  if (!order) return err('Order not found');
+  if (!order) return resultErr('Order not found');
   const next: Partial<Record<OrderStatus, OrderStatus>> = {
     BOOKED: 'OUT_FOR_DELIVERY',
     OUT_FOR_DELIVERY: 'RETURN_INSPECTION',
     OVERDUE: 'RETURN_INSPECTION',
   };
   const target = next[order.status];
-  if (!target) return err('This order cannot move forward from its current status');
+  if (!target) return resultErr('This order cannot move forward from its current status');
   const offline = requireOnline();
   if (offline) return offline;
   try {
@@ -412,9 +424,9 @@ export async function advanceOrderStatus(id: string): Promise<Result<RentalOrder
       body: JSON.stringify({ status: target }),
     });
     await refresh();
-    return ok(getOrder(id)!);
+    return resultOk(getOrder(id)!);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not update order status');
+    return resultErr(e instanceof Error ? e.message : 'Could not update order status');
   }
 }
 
@@ -431,9 +443,9 @@ export async function confirmReturn(
       body: JSON.stringify({ returnDetails }),
     });
     await refresh();
-    return ok(order);
+    return resultOk(order);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not confirm return');
+    return resultErr(e instanceof Error ? e.message : 'Could not confirm return');
   }
 }
 
@@ -444,9 +456,9 @@ export async function settleOrder(id: string): Promise<Result<RentalOrder>> {
   try {
     const order = await apiFetch<RentalOrder>(`/orders/${id}/settle`, { method: 'POST' });
     await refresh();
-    return ok(order);
+    return resultOk(order);
   } catch (e) {
-    return err(e instanceof Error ? e.message : 'Could not settle order');
+    return resultErr(e instanceof Error ? e.message : 'Could not settle order');
   }
 }
 

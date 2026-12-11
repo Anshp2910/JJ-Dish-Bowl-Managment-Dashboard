@@ -86,7 +86,8 @@ export function cn(...classes: (string | undefined | null | false)[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
-export { classNames };
+// Alias for cn function - commonly used in Tailwind CSS projects
+export const classNames = cn;
 
 export function formatMoney(amount: number | string): string {
   const num = typeof amount === 'string' ? parseFloat(amount) : amount;
