@@ -1,36 +1,60 @@
-# Folders
-node_modules
-dist
-dist-ssr
-.next
-logs
-*.log
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+/drizzle/
+
+# production
+/build
+/.vercel
+
+# misc
+.DS_Store
+*.pem
+
+# debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-*.local
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+# local env files
+.env*
+.env
 
+# vercel
 .vercel
 
-# Secrets
-.env
-.env.*
-!.env.example
-.env*
+# separate Vite rewrite project (own git repo + remote, not part of this app)
+# /jay-jalaram-app/ (included in new repo)
 
-# Verification artifacts
-.verify
-/archive
+# local agent / verification artifacts
+/.playwright-mcp/
+/tasks/
+/verify-*.cjs
+/probe-*.cjs
+/shots.cjs
+/check-db.cjs
+/.build.log
+/.verify.log
+/import-fixture.xlsx
+/export-evidence.xlsx
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+.vercel
