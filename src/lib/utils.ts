@@ -82,8 +82,43 @@ export function slugify(text: string): string {
     .trim();
 }
 
-export function classNames(...classes: (string | undefined | null | false)[]): string {
+export function cn(...classes: (string | undefined | null | false)[]): string {
   return classes.filter(Boolean).join(' ');
+}
+
+export { classNames };
+
+export function formatMoney(amount: number | string): string {
+  const num = typeof amount === 'string' ? parseFloat(amount) : amount;
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(num);
+}
+
+export function formatDateForInput(date: Date): string {
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function toDateTimeLocalValue(date?: Date | string): string {
+  const d = date === undefined 
+    ? new Date() 
+    : (typeof date === 'string' ? new Date(date) : date);
+  // Handle invalid date case
+  if (Number.isNaN(d.getTime())) {
+    return new Date().toISOString().slice(0, 19).replace('T', 'T');
+  }
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hours = String(d.getHours()).padStart(2, '0');
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
 export function formatPhone(phone: string): string {

@@ -1,5 +1,17 @@
 {
-  "files": [],
+  "compilerOptions": {
+    "skipLibCheck": true,
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/actions/*": ["./src/actions/*"],
+      "@/auth": ["./src/auth.ts"],
+      "@/lib/*": ["./src/lib/*"],
+      "@/components/*": ["./src/components/*"],
+      "@/db/*": ["./db/*"],
+      "@/ui/*": ["./src/components/ui/*"]
+    }
+  },
+  "include": ["src/**/*", "db/**/*"],
   "references": [
     { "path": "./tsconfig.app.json" },
     { "path": "./tsconfig.node.json" }

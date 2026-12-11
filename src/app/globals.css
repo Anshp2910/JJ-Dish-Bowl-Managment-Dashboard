@@ -1,0 +1,406 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Jay Jalaram — Modern Indian Heritage
+   Design tokens live here and nowhere else. Components consume the Tailwind
+   aliases (bg-canvas, text-ink, border-border, …) that map back to these
+   semantic values.
+   ========================================================================== */
+
+:root {
+  /* ---------- Indian Heritage Colors ---------- */
+  /* Warm Kora (cream base) */
+  --color-kora: #f8f4ea;
+  /* Terracotta */
+  --color-terracotta: #c2410c;
+  --color-terracotta-hover: #9a3412;
+  --color-terracotta-soft: #fff4ed;
+  /* Peacock Teal */
+  --color-teal: #0f766e;
+  --color-teal-hover: #0c655a;
+  --color-teal-soft: #f0fdfa;
+  /* Haldi Gold (saffron) */
+  --color-gold: #d97706;
+  --color-gold-hover: #b45f09;
+  --color-gold-soft: #fffbeb;
+
+  /* ---------- Surfaces ---------- */
+  --bg-canvas: #faf8f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3efea;
+  --bg-subtle-strong: #eae4dd;
+  --bg-cream: var(--color-kora);
+
+  /* ---------- Dark base / overlay paint (the dark panels and modal backdrops). ---------- */
+  /* Solid dark base used by the sign-in brand panel; tinted via `bg-ink/30`,
+     `bg-ink/50` for modal/sheet overlays. “Ink” here means the substrate the
+     dark panels sit on — distinct from text ink below. */
+  --bg-ink: #15110e;
+
+  /* ---------- Typography ---------- */
+  /* Plus Jakarta Sans body, Fraunces display for headings */
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --text-muted: #78716c;
+  --text-caption: #a8a29e;
+
+  /* ---------- Borders & inputs ---------- */
+  --border-subtle: #e7e5e4;
+  --border-strong: #d6d3d1;
+  --border-input: #e7e5e4;
+
+  /* ---------- Brand (mapping to heritage colors) ---------- */
+  --brand-primary: var(--color-terracotta);
+  --brand-primary-hover: var(--color-terracotta-hover);
+  --brand-primary-soft: var(--color-terracotta-soft);
+  --brand-secondary: var(--color-teal);
+  --brand-gold: var(--color-gold);
+  --brand-gold-soft: var(--color-gold-soft);
+  --brand-foreground: #ffffff;
+
+  /* ---------- Status: teal (active / returned / paid) ---------- */
+  --status-success-bg: #ecfdf5;
+  --status-success-text: #065f46;
+  --status-success-dot: #059669;
+  --status-success-border: #d1fae5;
+
+  /* ---------- Status: gold (pending / ongoing / due) ---------- */
+  --status-warning-bg: var(--color-gold-soft);
+  --status-warning-text: #92400e;
+  --status-warning-dot: var(--color-gold);
+  --status-warning-border: #fde68a;
+
+  /* ---------- Status: terracotta (overdue / damaged / cancelled) ---------- */
+  --status-danger-bg: #fef2f2;
+  --status-danger-text: #991b1b;
+  --status-danger-dot: #dc2626;
+  --status-danger-border: #fee2e2;
+  --status-danger-strong: #7f1d1d;
+
+  /* ---------- Status: neutral ---------- */
+  --status-neutral-bg: #f5f5f4;
+  --status-neutral-text: #57534e;
+  --status-neutral-dot: #a8a29e;
+  --status-neutral-border: #e7e5e4;
+
+  --status-info-bg: #f0fdfa;
+  --status-info-text: #115e59;
+  --status-info-dot: var(--color-teal);
+  --status-info-border: #ccfbf1;
+}
+
+@theme inline {
+  /* ---------- Surfaces ---------- */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-hover: var(--bg-subtle);
+  --color-subtle: var(--bg-subtle);
+  --color-subtle-strong: var(--bg-subtle-strong);
+  --color-cream: var(--bg-cream);
+
+  /* ---------- Borders & inputs ---------- */
+  --color-border: var(--border-subtle);
+  --color-border-hover: var(--border-strong);
+  --color-input: var(--border-input);
+  --color-ring: var(--brand-gold);
+
+  /* ---------- Brand ---------- */
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-primary-hover);
+  --color-brand-soft: var(--brand-primary-soft);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-teal: var(--brand-secondary);
+  --color-gold: var(--brand-gold);
+  --color-gold-soft: var(--brand-gold-soft);
+
+  /* ---------- Text ---------- */
+  --color-ink: var(--text-primary);
+  --color-body: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-muted-foreground: var(--text-muted);
+  --color-caption: var(--text-caption);
+
+  /* ---------- Semantic status ---------- */
+  --color-success: var(--status-success-dot);
+  --color-success-soft: var(--status-success-bg);
+  --color-success-border: var(--status-success-border);
+  --color-success-text: var(--status-success-text);
+
+  --color-warning: var(--status-warning-dot);
+  --color-warning-soft: var(--status-warning-bg);
+  --color-warning-border: var(--status-warning-border);
+  --color-warning-text: var(--status-warning-text);
+
+  --color-danger: var(--status-danger-dot);
+  --color-danger-soft: var(--status-danger-bg);
+  --color-danger-border: var(--status-danger-border);
+  --color-danger-text: var(--status-danger-text);
+  --color-danger-strong: var(--status-danger-strong);
+
+  --color-info: var(--status-info-dot);
+  --color-info-soft: var(--status-info-bg);
+  --color-info-border: var(--status-info-border);
+  --color-info-text: var(--status-info-text);
+
+  --color-neutral-soft: var(--status-neutral-bg);
+  --color-neutral-border: var(--status-neutral-border);
+  --color-neutral-text: var(--status-neutral-text);
+
+  /* ---------- shadcn-compatible aliases (existing primitives) ---------- */
+  --color-background: var(--bg-surface);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--bg-surface);
+  --color-card-foreground: var(--text-primary);
+  --color-popover: var(--bg-surface);
+  --color-popover-foreground: var(--text-primary);
+  --color-primary: var(--brand-primary);
+  --color-primary-hover: var(--brand-primary-hover);
+  --color-primary-soft: var(--brand-primary-soft);
+  --color-primary-foreground: var(--brand-foreground);
+  --color-secondary: var(--bg-subtle);
+  --color-secondary-foreground: var(--text-primary);
+  --color-accent: var(--bg-subtle);
+  --color-accent-foreground: var(--text-primary);
+  --color-destructive: var(--status-danger-dot);
+  --color-destructive-foreground: #ffffff;
+  --color-destructive-soft: var(--status-danger-bg);
+  --color-destructive-border: var(--status-danger-border);
+  --color-ring-offset: var(--bg-surface);
+
+  /* ---------- Radii ---------- */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-card: 0 1px 3px rgba(28, 25, 23, 0.05);
+  --shadow-card-hover: 0 4px 12px rgba(28, 25, 23, 0.07);
+  --shadow-raised: 0 10px 30px -12px rgba(28, 25, 23, 0.18);
+  --shadow-overlay: 0 24px 60px -24px rgba(28, 25, 23, 0.35);
+
+  /* ---------- Motion ---------- */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ---------- Typography ---------- */
+  --font-sans:
+    var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui,
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans",
+    "Noto Sans Devanagari", sans-serif;
+  --font-display:
+    var(--font-fraunces), "Fraunces", "Iowan Old Style", "Palatino Linotype",
+    Georgia, serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas,
+    monospace;
+}
+
+/* Z-index layering — not a themeable Tailwind namespace, so kept explicit. */
+:root {
+  --z-overlay: 90;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+}
+
+/* ---------- Layout constants ---------- */
+:root {
+  --layout-sidebar-width: 260px;
+  --layout-sidebar-collapsed: 68px;
+  --layout-topbar-height: 64px;
+  --layout-content-max-width: 1440px;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "calt";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: var(--brand-gold-soft);
+  color: var(--brand-primary-hover);
+}
+
+/* Numeric alignment for counters, quantities, money, dates. */
+.tabular-nums,
+.countdown-digit {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Keep native date/time pickers in the warm neutral palette. */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 0.75;
+}
+
+/* Remove the default number-input spinners — quantities are typed, not nudged. */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* ==========================================================================
+   Signature utilities
+   ========================================================================== */
+
+/* 2px zari thread across the top of primary cards and active modal headers. */
+.zari-top {
+  position: relative;
+}
+.zari-top::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--brand-primary) 0%,
+    var(--brand-gold) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Jaali lattice watermark — sidebar and sign-in panel only, 3% strength.
+   Position is left to the consumer (the sidebar is fixed, the sign-in panel is
+   relative); setting it here would beat Tailwind's `fixed` utility because
+   this file is unlayered. */
+.jaali {
+  isolation: isolate;
+}
+.jaali::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cg stroke='%231C1917' stroke-width='1.25'%3E%3Cpath d='M60 6 L114 60 L60 114 L6 60 Z'/%3E%3Cpath d='M60 26 L94 60 L60 94 L26 60 Z'/%3E%3Ccircle cx='60' cy='60' r='11'/%3E%3Cpath d='M60 0 V6 M60 114 V120 M0 60 H6 M114 60 H120'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 120px 120px;
+  background-repeat: repeat;
+}
+
+/* Jaali on dark panels (sign-in) needs a light thread to stay visible. */
+.jaali-light::before {
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cg stroke='%23FAF8F5' stroke-width='1.25'%3E%3Cpath d='M60 6 L114 60 L60 114 L6 60 Z'/%3E%3Cpath d='M60 26 L94 60 L60 94 L26 60 Z'/%3E%3Ccircle cx='60' cy='60' r='11'/%3E%3Cpath d='M60 0 V6 M60 114 V120 M0 60 H6 M114 60 H120'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Layout helpers used by the fixed shell. */
+.sidebar-width {
+  width: var(--layout-sidebar-width);
+}
+.sidebar-width-collapsed {
+  width: var(--layout-sidebar-collapsed);
+}
+.topbar-height {
+  height: var(--layout-topbar-height);
+}
+.content-max-width {
+  max-width: var(--layout-content-max-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.z-overlay {
+  z-index: var(--z-overlay);
+}
+.z-dropdown {
+  z-index: var(--z-dropdown);
+}
+.z-sticky {
+  z-index: var(--z-sticky);
+}
+.z-modal {
+  z-index: var(--z-modal);
+}
+.z-toast {
+  z-index: var(--z-toast);
+}
+
+/* Small live indicator used by the system badge. */
+.animate-pulse-indicator {
+  animation: pulse-indicator 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse-indicator {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.18);
+  }
+}
+
+/* ==========================================================================
+   Scrollbars
+   ========================================================================== */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-caption);
+  background-clip: content-box;
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
