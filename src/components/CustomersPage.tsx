@@ -28,7 +28,7 @@ import {
   updateCustomer,
   deleteCustomer,
 } from '../store';
-import { useToast } from '../lib/toast';
+import { useToast } from '../lib/useToast';
 import Modal from './ui/Modal';
 import ConfirmDialog from './ui/ConfirmDialog';
 import type { Customer, CustomerSummary, RentalOrder, LossLogEntry } from '../types';

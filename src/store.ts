@@ -52,7 +52,9 @@ export const resultErr = (error: string): Result<never> => ({ ok: false, error }
 // ===========================
 
 /* eslint-disable @typescript/no-unsafe-assignment, @typescript/no-unsafe-member-access */
-const API_BASE: string = ((process.env as Record<string, string>).NEXT_PUBLIC_API_URL) || 'http://localhost:3001';
+const API_BASE: string = typeof window !== 'undefined' 
+  ? ((process.env as Record<string, string>).NEXT_PUBLIC_API_URL) || ''
+  : '';
 const CACHE_KEY = 'jay-jalaram-cache-v1';
 const FETCH_TIMEOUT_MS = 5000;
 
@@ -79,6 +81,9 @@ function seedState(): StoreState {
 }
 
 function cachedState(): StoreState {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return seedState();
+  }
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (raw) {
@@ -94,6 +99,9 @@ function cachedState(): StoreState {
 let state: StoreState = cachedState();
 
 function persistCache(): void {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return;
+  }
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify(state));
   } catch {
@@ -150,7 +158,8 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    const res = await fetch(`${API_BASE}/api${path}`, {
+    const baseUrl = API_BASE || (typeof window !== 'undefined' ? '' : 'http://localhost:3001');
+    const res = await fetch(`${baseUrl}/api${path}`, {
       ...options,
       signal: controller.signal,
       headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },

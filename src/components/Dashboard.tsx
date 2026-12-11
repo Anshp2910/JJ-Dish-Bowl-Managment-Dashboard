@@ -39,6 +39,17 @@ interface DashboardProps {
   onNewOrder: () => void;
 }
 
+// Pure date formatter - no side effects
+function formatToday(): string {
+  const now = new Date();
+  return now.toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
 export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: DashboardProps) {
   const kpiData = useStoreData(getDashboardKPIs);
   const orderList = useStoreData(getOrderListViewItems);
@@ -68,19 +79,16 @@ export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: Dash
       ? (kpiData.itemsOut / (kpiData.itemsOut + kpiData.itemsAvailable)) * 100
       : 0;
 
+  const todayStr = useMemo(() => formatToday(), []);
+
   return (
     <div className="workspace-content">
       <div className="page-header">
         <div>
           <h1 className="page-title">Executive Dashboard</h1>
           <p className="page-subtitle">
-            Jay Jalaram Rentals — dish & bowl inventory overview {' · '}
-            {new Date().toLocaleDateString('en-IN', {
-              weekday: 'long',
-              day: '2-digit',
-              month: 'long',
-              year: 'numeric',
-            })}
+            Jay Jalaram Rentals — dish &amp; bowl inventory overview {' · '}
+            {todayStr}
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={onNewOrder}>

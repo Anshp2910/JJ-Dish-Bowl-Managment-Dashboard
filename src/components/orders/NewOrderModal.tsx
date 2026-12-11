@@ -34,7 +34,7 @@ import {
   addCustomer,
   createOrder,
 } from '../../store';
-import { useToast } from '../../lib/toast';
+import { useToast } from '../../lib/useToast';
 import Modal from '../ui/Modal';
 import type { InventorySummary } from '../../types';
 

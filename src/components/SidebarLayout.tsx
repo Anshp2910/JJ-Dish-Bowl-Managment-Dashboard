@@ -4,7 +4,7 @@
 
 "use client";
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -16,10 +16,22 @@ import {
   Menu,
   CloudOff,
   RefreshCw,
+  LogOut,
 } from 'lucide-react';
 import type { Page } from '../App';
 import ConfirmDialog from './ui/ConfirmDialog';
 import { useConnectionStatus } from '../store';
+
+// Pure date formatter - no side effects
+function formatToday(): string {
+  const now = new Date();
+  return now.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 interface SidebarLayoutProps {
   children: React.ReactNode;
@@ -49,6 +61,8 @@ export default function SidebarLayout({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const connection = useConnectionStatus();
+
+  const todayStr = useMemo(() => formatToday(), []);
 
   const toggleCollapse = () => {
     const next = !collapsed;
@@ -139,12 +153,7 @@ export default function SidebarLayout({
               </span>
             )}
             <span className="header-date-chip">
-              {new Date().toLocaleDateString('en-IN', {
-                weekday: 'short',
-                day: '2-digit',
-                month: 'short',
-                year: 'numeric',
-              })}
+              {todayStr}
             </span>
             <button type="button" className="btn btn-primary btn-sm" onClick={onNewOrder}>
               <Plus size={14} />
@@ -156,6 +165,18 @@ export default function SidebarLayout({
                 <span className="header-user-name">Jay Jalaram Admin</span>
                 <span className="header-user-role">Principal Manager</span>
               </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm btn-icon ml-2"
+                onClick={() => {
+                  localStorage.removeItem('auth_token');
+                  localStorage.removeItem('user_email');
+                  window.location.href = '/login';
+                }}
+                title="Logout"
+              >
+                <LogOut size={18} />
+              </button>
             </div>
           </div>
         </header>

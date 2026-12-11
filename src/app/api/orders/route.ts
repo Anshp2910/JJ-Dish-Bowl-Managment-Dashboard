@@ -1,0 +1,160 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { query } from '@/lib/db';
+
+function rentalDaysBetween(start: string, end: string): number {
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  const msPerDay = 24 * 60 * 60 * 1000;
+  return Math.max(1, Math.ceil((endDate.getTime() - startDate.getTime()) / msPerDay));
+}
+
+function generateOrderNo(existing: string[]): string {
+  let max = 0;
+  for (const no of existing) {
+    const match = no.match(/^ORD-(\d+)$/);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > max) max = num;
+    }
+  }
+  return `ORD-${max + 1}`;
+}
+
+async function loadOrderItems(orderId: string) {
+  const rows = await query<any>(
+    `SELECT oi.order_id, oi.inventory_id, oi.inventory_code, oi.inventory_name, oi.rented_qty,
+            oi.returned_good_qty, oi.missing_qty, oi.missing_charge_rate, oi.added_missing_charge,
+            oi.rented_price
+       FROM public.order_items oi WHERE oi.order_id = $1`,
+    [orderId],
+  );
+  return rows.map(mapOrderItem);
+}
+
+function mapOrderItem(r: any) {
+  return {
+    inventoryId: r.inventory_id, inventoryCode: r.inventory_code, inventoryName: r.inventory_name,
+    rentedPrice: Number(r.rented_price), rentedQty: Number(r.rented_qty),
+    returnedGoodQty: Number(r.returned_good_qty), missingQty: Number(r.missing_qty),
+    missingChargeRate: Number(r.missing_charge_rate), addedMissingCharge: Number(r.added_missing_charge),
+  };
+}
+
+async function mapOrder(r: any) {
+  const items = await loadOrderItems(r.id);
+  return {
+    id: r.id, orderNo: r.order_no, customerId: r.customer_id,
+    customerName: r.customer_name, customerPhone: r.customer_phone, customerAddress: r.customer_address,
+    orderDate: r.order_date, returnDate: r.return_date, durationDays: Number(r.duration_days),
+    status: r.status, items,
+    baseRentalTotal: Number(r.base_rental_total), missingDamageTotal: Number(r.missing_damage_total),
+    grandTotal: Number(r.grand_total), advancePaid: Number(r.advance_paid), balanceDue: Number(r.balance_due),
+    settledAt: r.settled_at ?? undefined, createdAt: r.created_at, updatedAt: r.updated_at,
+  };
+}
+
+export async function GET() {
+  try {
+    const rows = await query<any>('SELECT * FROM public.orders ORDER BY created_at DESC');
+    const orders = await Promise.all(rows.map(mapOrder));
+    return NextResponse.json(orders);
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { customerId, customerAddress, orderDate, returnDate, advancePaid, orderNo: suppliedOrderNo } = body;
+    const items: Array<{ inventoryId: string; rentedQty: number }> = Array.isArray(body.items) ? body.items : [];
+
+    if (!customerId || !orderDate || !returnDate || items.length === 0) {
+      return NextResponse.json({ error: 'Customer, dates and at least one item are required' }, { status: 400 });
+    }
+    if (new Date(returnDate).getTime() <= new Date(orderDate).getTime()) {
+      return NextResponse.json({ error: 'Return date must be after the order date' }, { status: 400 });
+    }
+
+    const customer = await query<any>('SELECT * FROM public.customers WHERE id = $1', [customerId]);
+    if (customer.length === 0) return NextResponse.json({ error: 'Customer not found' }, { status: 400 });
+    const cust = customer[0];
+
+    const durationDays = rentalDaysBetween(orderDate, returnDate);
+    const seen = new Set<string>();
+    const orderItems: any[] = [];
+    let baseRentalTotal = 0;
+
+    for (const line of items) {
+      const inventoryId = String(line.inventoryId);
+      if (seen.has(inventoryId)) {
+        return NextResponse.json({ error: 'Same item added twice — adjust its quantity instead' }, { status: 400 });
+      }
+      seen.add(inventoryId);
+      const inv = await query<any>('SELECT * FROM public.inventory WHERE id = $1', [inventoryId]);
+      if (inv.length === 0) return NextResponse.json({ error: 'An inventory item could not be found' }, { status: 400 });
+      const invRow = inv[0];
+      const rentedQty = Math.floor(Number(line.rentedQty));
+      if (!Number.isInteger(rentedQty) || rentedQty < 1) {
+        return NextResponse.json({ error: `Enter a valid quantity for ${invRow.code}` }, { status: 400 });
+      }
+      if (rentedQty > Number(invRow.available_qty)) {
+        return NextResponse.json({ error: `Only ${invRow.available_qty} pcs of ${invRow.code} available` }, { status: 409 });
+      }
+      const rentedPrice = Number(invRow.rented_price);
+      baseRentalTotal += rentedQty * rentedPrice * durationDays;
+      orderItems.push({
+        inventoryId: invRow.id, inventoryCode: invRow.code, inventoryName: invRow.name,
+        rentedPrice, rentedQty, returnedGoodQty: rentedQty, missingQty: 0,
+        missingChargeRate: Number(invRow.missing_charge), addedMissingCharge: 0,
+      });
+    }
+
+    const existingNos = await query<{ order_no: string }>('SELECT order_no FROM public.orders');
+    const orderNo = String(suppliedOrderNo ?? '').trim().toUpperCase() ||
+      generateOrderNo(existingNos.map((r) => r.order_no));
+    const clash = await query('SELECT 1 FROM public.orders WHERE order_no = $1 LIMIT 1', [orderNo]);
+    if (clash.length > 0) return NextResponse.json({ error: `Order number ${orderNo} is already used` }, { status: 409 });
+
+    const paid = Math.max(0, Math.min(Math.round(Number(advancePaid) || 0), baseRentalTotal));
+    const balanceDue = baseRentalTotal - paid;
+    const id = `ord-${Date.now()}`;
+    const stamp = new Date().toISOString();
+
+    await query(
+      `INSERT INTO public.orders (id, order_no, customer_id, customer_name, customer_phone, customer_address,
+         order_date, return_date, duration_days, status, base_rental_total, missing_damage_total,
+         grand_total, advance_paid, balance_due, settled_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'BOOKED', $10, 0, $10, $11, $12, NULL, $13, $13)`,
+      [id, orderNo, cust.id, cust.name, cust.phone,
+       String(customerAddress ?? '').trim() || cust.address,
+       orderDate, returnDate, durationDays, baseRentalTotal, paid, balanceDue, stamp],
+    );
+    for (const item of orderItems) {
+      await query(
+        `INSERT INTO public.order_items (order_id, inventory_id, inventory_code, inventory_name,
+           rented_qty, returned_good_qty, missing_qty, missing_charge_rate, added_missing_charge, rented_price)
+         VALUES ($1, $2, $3, $4, $5, $5, 0, $6, 0, $7)`,
+        [id, item.inventoryId, item.inventoryCode, item.inventoryName,
+         item.rentedQty, item.missingChargeRate, item.rentedPrice],
+      );
+      await query(
+        'UPDATE public.inventory SET available_qty = GREATEST(0, available_qty - $1), updated_at = $2 WHERE id = $3',
+        [item.rentedQty, stamp, item.inventoryId],
+      );
+    }
+
+    const order = {
+      id, orderNo, customerId: cust.id, customerName: cust.name, customerPhone: cust.phone,
+      customerAddress: String(customerAddress ?? '').trim() || cust.address,
+      orderDate, returnDate, durationDays, status: 'BOOKED', items: orderItems,
+      baseRentalTotal, missingDamageTotal: 0, grandTotal: baseRentalTotal,
+      advancePaid: paid, balanceDue, createdAt: stamp, updatedAt: stamp,
+    };
+    return NextResponse.json(order);
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

@@ -1,0 +1,28 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { query } from '@/lib/db';
+
+const nextStatusMap: Record<string, string> = {
+  BOOKED: 'OUT_FOR_DELIVERY',
+  OUT_FOR_DELIVERY: 'RETURN_INSPECTION',
+  OVERDUE: 'RETURN_INSPECTION',
+};
+
+export async function PATCH(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    const order = await query<any>('SELECT * FROM public.orders WHERE id = $1', [id]);
+    if (order.length === 0) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    const target = nextStatusMap[order[0].status];
+    if (!target) return NextResponse.json({ error: 'This order cannot move forward from its current status' }, { status: 400 });
+    const stamp = new Date().toISOString();
+    await query(
+      'UPDATE public.orders SET status = $1, updated_at = $2 WHERE id = $3',
+      [target, stamp, id],
+    );
+    // Return simplified order with updated status
+    return NextResponse.json({ ...order[0], status: target, updatedAt: stamp });
+  } catch (e) {
+    console.error(e);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

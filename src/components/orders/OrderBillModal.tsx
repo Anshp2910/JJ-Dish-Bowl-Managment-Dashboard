@@ -8,7 +8,7 @@ import { Printer, FileText } from 'lucide-react';
 import { useStoreData, getOrder } from '../../store';
 import { printInvoice } from '../../lib/invoice';
 import { formatCurrency, formatDate } from '../../lib/utils';
-import { useToast } from '../../lib/toast';
+import { useToast } from '../../lib/useToast';
 import Modal from '../ui/Modal';
 
 interface OrderBillModalProps {

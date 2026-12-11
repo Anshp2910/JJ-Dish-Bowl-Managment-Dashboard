@@ -25,7 +25,7 @@ import {
   confirmReturn,
   settleOrder,
 } from '../../store';
-import { useToast } from '../../lib/toast';
+import { useToast } from '../../lib/useToast';
 import Modal from '../ui/Modal';
 import { getStatusLabel } from '../../lib/status';
 import type { LossLogEntry, OrderItem, OrderStatus } from '../../types';

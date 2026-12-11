@@ -13,7 +13,8 @@ import InventoryPage from './components/InventoryPage';
 import NewOrderModal from './components/orders/NewOrderModal';
 import OrderTrackingModal from './components/orders/OrderTrackingModal';
 import OrderBillModal from './components/orders/OrderBillModal';
-import { ToastProvider, useToast } from './lib/toast';
+import { ToastProvider } from './lib/toast';
+import { useToast } from './lib/useToast';
 import { init, resetState } from './store';
 
 export type Page = 'dashboard' | 'orders' | 'customers' | 'inventory';

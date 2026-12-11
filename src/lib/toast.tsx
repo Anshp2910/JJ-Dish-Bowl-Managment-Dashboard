@@ -5,9 +5,7 @@
 "use client";
 
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -15,23 +13,8 @@ import {
   type ReactNode,
 } from 'react';
 import { CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
-
-export type ToastTone = 'success' | 'error' | 'info';
-
-interface Toast {
-  id: number;
-  tone: ToastTone;
-  title: string;
-  description?: string;
-}
-
-interface ToastContextValue {
-  toasts: Toast[];
-  notify: (toast: Omit<Toast, 'id'>) => void;
-  dismiss: (id: number) => void;
-}
-
-const ToastContext = createContext<ToastContextValue | null>(null);
+import { ToastContext } from './ToastContext';
+import type { Toast, ToastTone } from './toast-types';
 
 const AUTO_DISMISS_MS = 4200;
 
@@ -79,16 +62,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast must be used inside <ToastProvider>');
-  return {
-    ...ctx,
-    success: (title: string, description?: string) => ctx.notify({ tone: 'success', title, description }),
-    error: (title: string, description?: string) => ctx.notify({ tone: 'error', title, description }),
-    info: (title: string, description?: string) => ctx.notify({ tone: 'info', title, description }),
-  };
-}
+export { ToastContext };
 
 const TONE_ICON: Record<ToastTone, typeof CheckCircle2> = {
   success: CheckCircle2,
