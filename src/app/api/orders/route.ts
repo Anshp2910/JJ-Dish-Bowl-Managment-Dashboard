@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
+import { corsResponse } from '@/lib/cors';
 
 function rentalDaysBetween(start: string, end: string): number {
   const startDate = new Date(start);
@@ -57,10 +58,10 @@ export async function GET() {
   try {
     const rows = await query<any>('SELECT * FROM public.orders ORDER BY created_at DESC');
     const orders = await Promise.all(rows.map(mapOrder));
-    return NextResponse.json(orders);
+    return corsResponse(orders);
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return corsResponse({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -71,14 +72,14 @@ export async function POST(req: NextRequest) {
     const items: Array<{ inventoryId: string; rentedQty: number }> = Array.isArray(body.items) ? body.items : [];
 
     if (!customerId || !orderDate || !returnDate || items.length === 0) {
-      return NextResponse.json({ error: 'Customer, dates and at least one item are required' }, { status: 400 });
+      return corsResponse({ error: 'Customer, dates and at least one item are required' }, { status: 400 });
     }
     if (new Date(returnDate).getTime() <= new Date(orderDate).getTime()) {
-      return NextResponse.json({ error: 'Return date must be after the order date' }, { status: 400 });
+      return corsResponse({ error: 'Return date must be after the order date' }, { status: 400 });
     }
 
     const customer = await query<any>('SELECT * FROM public.customers WHERE id = $1', [customerId]);
-    if (customer.length === 0) return NextResponse.json({ error: 'Customer not found' }, { status: 400 });
+    if (customer.length === 0) return corsResponse({ error: 'Customer not found' }, { status: 400 });
     const cust = customer[0];
 
     const durationDays = rentalDaysBetween(orderDate, returnDate);
@@ -89,18 +90,18 @@ export async function POST(req: NextRequest) {
     for (const line of items) {
       const inventoryId = String(line.inventoryId);
       if (seen.has(inventoryId)) {
-        return NextResponse.json({ error: 'Same item added twice — adjust its quantity instead' }, { status: 400 });
+        return corsResponse({ error: 'Same item added twice — adjust its quantity instead' }, { status: 400 });
       }
       seen.add(inventoryId);
       const inv = await query<any>('SELECT * FROM public.inventory WHERE id = $1', [inventoryId]);
-      if (inv.length === 0) return NextResponse.json({ error: 'An inventory item could not be found' }, { status: 400 });
+      if (inv.length === 0) return corsResponse({ error: 'An inventory item could not be found' }, { status: 400 });
       const invRow = inv[0];
       const rentedQty = Math.floor(Number(line.rentedQty));
       if (!Number.isInteger(rentedQty) || rentedQty < 1) {
-        return NextResponse.json({ error: `Enter a valid quantity for ${invRow.code}` }, { status: 400 });
+        return corsResponse({ error: `Enter a valid quantity for ${invRow.code}` }, { status: 400 });
       }
       if (rentedQty > Number(invRow.available_qty)) {
-        return NextResponse.json({ error: `Only ${invRow.available_qty} pcs of ${invRow.code} available` }, { status: 409 });
+        return corsResponse({ error: `Only ${invRow.available_qty} pcs of ${invRow.code} available` }, { status: 409 });
       }
       const rentedPrice = Number(invRow.rented_price);
       baseRentalTotal += rentedQty * rentedPrice * durationDays;
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
     const orderNo = String(suppliedOrderNo ?? '').trim().toUpperCase() ||
       generateOrderNo(existingNos.map((r) => r.order_no));
     const clash = await query('SELECT 1 FROM public.orders WHERE order_no = $1 LIMIT 1', [orderNo]);
-    if (clash.length > 0) return NextResponse.json({ error: `Order number ${orderNo} is already used` }, { status: 409 });
+    if (clash.length > 0) return corsResponse({ error: `Order number ${orderNo} is already used` }, { status: 409 });
 
     const paid = Math.max(0, Math.min(Math.round(Number(advancePaid) || 0), baseRentalTotal));
     const balanceDue = baseRentalTotal - paid;
@@ -152,9 +153,9 @@ export async function POST(req: NextRequest) {
       baseRentalTotal, missingDamageTotal: 0, grandTotal: baseRentalTotal,
       advancePaid: paid, balanceDue, createdAt: stamp, updatedAt: stamp,
     };
-    return NextResponse.json(order);
+    return corsResponse(order);
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return corsResponse({ error: 'Internal server error' }, { status: 500 });
   }
 }

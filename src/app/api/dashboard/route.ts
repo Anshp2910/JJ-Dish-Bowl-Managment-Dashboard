@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { corsResponse } from '@/lib/cors';
 
 export async function GET() {
   try {
@@ -17,7 +17,7 @@ export async function GET() {
       itemsAvailable += Number(i.available_qty);
       if (Number(i.available_qty) < Math.max(20, Number(i.total_qty) * 0.2)) lowStockCount += 1;
     }
-    return NextResponse.json({
+    return corsResponse({
       totalRevenue: orders.reduce((s, o) => s + Number(o.grand_total), 0),
       activeOrdersOut: orders.filter((o) =>
         ['BOOKED', 'OUT_FOR_DELIVERY', 'DISPATCHED'].includes(o.status)
@@ -31,6 +31,6 @@ export async function GET() {
     });
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return corsResponse({ error: 'Internal server error' }, { status: 500 });
   }
 }

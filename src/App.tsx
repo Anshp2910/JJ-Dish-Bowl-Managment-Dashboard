@@ -56,6 +56,53 @@ function AppShell() {
     void init();
   }, []);
 
+  // Wide tables scroll horizontally inside their card. Tag each wrapper with its
+  // overflow state so the stylesheet can fade the clipped edge instead of letting
+  // a column appear chopped mid-word.
+  useEffect(() => {
+    const update = (el: HTMLElement) => {
+      const max = el.scrollWidth - el.clientWidth;
+      const state =
+        max <= 1
+          ? 'none'
+          : el.scrollLeft <= 1
+            ? 'end'
+            : el.scrollLeft >= max - 1
+              ? 'start'
+              : 'both';
+      if (el.dataset.overflow !== state) el.dataset.overflow = state;
+    };
+
+    const onScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && target.classList.contains('table-wrapper')) {
+        update(target);
+      }
+    };
+
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) update(entry.target as HTMLElement);
+    });
+
+    const scan = () => {
+      document.querySelectorAll<HTMLElement>('.table-wrapper').forEach((el) => {
+        ro.observe(el);
+        update(el);
+      });
+    };
+
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      mo.disconnect();
+      ro.disconnect();
+    };
+  }, [currentPage]);
+
   const openNewOrder = useCallback(() => setNewOrderOpen(true), []);
   const trackOrder = useCallback((orderId: string) => setTrackingOrderId(orderId), []);
   const viewBill = useCallback((orderId: string) => setBillOrderId(orderId), []);
@@ -72,20 +119,14 @@ function AppShell() {
       onNewOrder={openNewOrder}
       onReset={handleReset}
     >
-      <div className="workspace-content">
-        {currentPage === 'dashboard' && (
-          <Dashboard
-            onTrackOrder={trackOrder}
-            onViewBill={viewBill}
-            onNewOrder={openNewOrder}
-          />
-        )}
-        {currentPage === 'orders' && (
-          <OrdersPage onTrackOrder={trackOrder} onViewBill={viewBill} />
-        )}
-        {currentPage === 'customers' && <CustomersPage />}
-        {currentPage === 'inventory' && <InventoryPage />}
-      </div>
+      {currentPage === 'dashboard' && (
+        <Dashboard onTrackOrder={trackOrder} onViewBill={viewBill} />
+      )}
+      {currentPage === 'orders' && (
+        <OrdersPage onTrackOrder={trackOrder} onViewBill={viewBill} />
+      )}
+      {currentPage === 'customers' && <CustomersPage />}
+      {currentPage === 'inventory' && <InventoryPage />}
 
       {newOrderOpen && <NewOrderModal onClose={() => setNewOrderOpen(false)} />}
 

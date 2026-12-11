@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { corsResponse } from '@/lib/cors';
 
 export async function GET() {
   try {
@@ -9,7 +9,7 @@ export async function GET() {
         GROUP BY i.code, i.name ORDER BY qty DESC LIMIT 6`,
     );
     const maxCount = Math.max(...rows.map((r) => Number(r.qty)), 1);
-    return NextResponse.json(
+    return corsResponse(
       rows.map((r) => ({
         code: r.code,
         name: r.name,
@@ -19,6 +19,6 @@ export async function GET() {
     );
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return corsResponse({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -4,7 +4,7 @@
 
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -55,12 +55,22 @@ export default function SidebarLayout({
   onNewOrder,
   onReset,
 }: SidebarLayoutProps) {
-  const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem('jj-sidebar-collapsed') === 'true',
-  );
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const connection = useConnectionStatus();
+
+  // Auto-collapse on mobile/tablet
+  useEffect(() => {
+    const handleResize = () => {
+      const shouldCollapse = window.innerWidth < 1024;
+      setCollapsed(shouldCollapse);
+      if (shouldCollapse) setMobileOpen(false);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const todayStr = useMemo(() => formatToday(), []);
 
@@ -155,7 +165,12 @@ export default function SidebarLayout({
             <span className="header-date-chip">
               {todayStr}
             </span>
-            <button type="button" className="btn btn-primary btn-sm" onClick={onNewOrder}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onNewOrder}
+              aria-label="New order"
+            >
               <Plus size={14} />
               <span className="hide-xs">New Order</span>
             </button>
@@ -169,11 +184,12 @@ export default function SidebarLayout({
                 type="button"
                 className="btn btn-ghost btn-sm btn-icon ml-2"
                 onClick={() => {
-                  localStorage.removeItem('auth_token');
-                  localStorage.removeItem('user_email');
+                  document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+                  document.cookie = 'user_email=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
                   window.location.href = '/login';
                 }}
                 title="Logout"
+                aria-label="Log out"
               >
                 <LogOut size={18} />
               </button>

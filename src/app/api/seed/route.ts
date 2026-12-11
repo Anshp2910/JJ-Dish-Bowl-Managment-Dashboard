@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { corsResponse } from '@/lib/cors';
 
 function isoDaysFromToday(days: number): string {
   const d = new Date();
@@ -218,9 +219,9 @@ export async function POST() {
          l.missingQty, l.missingChargeRate, l.totalLossAmount, l.recordedAt],
       );
     }
-    return NextResponse.json({ seeded: true, message: 'Sample dataset loaded' });
+    return corsResponse({ seeded: true, message: 'Sample dataset loaded' });
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: 'Failed to seed database' }, { status: 500 });
+    return corsResponse({ error: 'Failed to seed database' }, { status: 500 });
   }
 }

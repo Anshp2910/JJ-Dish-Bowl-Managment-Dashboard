@@ -11,7 +11,6 @@ import {
   AlertCircle,
   ArrowUpRight,
   ArrowDownRight,
-  CalendarPlus,
   ChevronRight,
 } from 'lucide-react';
 import {
@@ -36,7 +35,6 @@ import StatusBadge from './ui/StatusBadge';
 interface DashboardProps {
   onTrackOrder: (orderId: string) => void;
   onViewBill: (orderId: string) => void;
-  onNewOrder: () => void;
 }
 
 // Pure date formatter - no side effects
@@ -50,7 +48,7 @@ function formatToday(): string {
   });
 }
 
-export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: DashboardProps) {
+export default function Dashboard({ onTrackOrder, onViewBill }: DashboardProps) {
   const kpiData = useStoreData(getDashboardKPIs);
   const orderList = useStoreData(getOrderListViewItems);
   const topRented = useStoreData(getTopRentedItems);
@@ -91,10 +89,6 @@ export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: Dash
             {todayStr}
           </p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={onNewOrder}>
-          <CalendarPlus size={14} />
-          New Order
-        </button>
       </div>
 
       {/* KPI cards */}
@@ -160,7 +154,9 @@ export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: Dash
       </div>
 
       {/* Analytics */}
-      <div className="charts-grid">
+      <section aria-labelledby="analytics-heading" className="dashboard-section">
+        <h2 id="analytics-heading" className="section-title">Analytics</h2>
+        <div className="charts-grid">
         <div className="chart-card">
           <div className="chart-card-header">
             <h3 className="chart-card-title">Revenue & Orders Trend</h3>
@@ -204,7 +200,7 @@ export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: Dash
                     tick={{ fontSize: 11, fill: '#57534E' }}
                     axisLine={false}
                     tickLine={false}
-                    tickFormatter={(v: number) => `₹${Math.round(v / 1000)}k`}
+                    tickFormatter={(v: number) => (v === 0 ? '₹0' : `₹${Math.round(v / 1000)}k`)}
                   />
                   <Tooltip
                     contentStyle={{
@@ -270,7 +266,8 @@ export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: Dash
             </div>
           )}
         </div>
-      </div>
+        </div>
+      </section>
 
       {/* Live active orders */}
       <div style={{ marginTop: '24px' }}>
@@ -305,9 +302,7 @@ export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: Dash
                       <th>Order No</th>
                       <th>Customer</th>
                       <th>Period</th>
-                      <th>Items Summary</th>
-                      <th className="text-right">Base Total</th>
-                      <th className="text-right">Missing/Damage</th>
+                      <th>Items</th>
                       <th className="text-right">Grand Total</th>
                       <th>Status</th>
                       <th className="text-center">Actions</th>
@@ -340,17 +335,9 @@ export default function Dashboard({ onTrackOrder, onViewBill, onNewOrder }: Dash
                           <span className="text-caption" style={{ fontSize: 10 }}>{order.durationDays} days</span>
                         </td>
                         <td style={{ fontSize: 12, color: 'var(--text-secondary)' }} className="tabular-nums">
-                          {order.itemsSummary}
-                        </td>
-                        <td className="text-right tabular-nums">{formatCurrency(order.baseTotal)}</td>
-                        <td className="text-right tabular-nums">
-                          {order.missingDamageExtra > 0 ? (
-                            <span style={{ color: 'var(--badge-kumkum)', fontWeight: 600 }}>
-                              +{formatCurrency(order.missingDamageExtra)}
-                            </span>
-                          ) : (
-                            '—'
-                          )}
+                          <span className="items-summary" title={order.itemsSummary}>
+                            {order.itemsSummary}
+                          </span>
                         </td>
                         <td className="text-right tabular-nums font-semibold">
                           {formatCurrency(order.grandTotal)}

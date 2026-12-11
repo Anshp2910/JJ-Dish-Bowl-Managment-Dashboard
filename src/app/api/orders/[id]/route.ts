@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
+import { corsResponse } from '@/lib/cors';
 
 async function loadOrderItems(orderId: string) {
   const rows = await query<any>(
@@ -38,12 +39,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const { id } = await params;
     const row = await query<any>('SELECT * FROM public.orders WHERE id = $1', [id]);
-    if (row.length === 0) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    if (row.length === 0) return corsResponse({ error: 'Order not found' }, { status: 404 });
     const order = await mapOrder(row[0]);
-    return NextResponse.json(order);
+    return corsResponse(order);
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return corsResponse({ error: 'Internal server error' }, { status: 500 });
   }
 }
 
@@ -52,10 +53,10 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const { id } = await params;
     await query('DELETE FROM public.order_items WHERE order_id = $1', [id]);
     const result = await query('DELETE FROM public.orders WHERE id = $1 RETURNING id', [id]);
-    if (result.length === 0) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-    return NextResponse.json({ success: true });
+    if (result.length === 0) return corsResponse({ error: 'Order not found' }, { status: 404 });
+    return corsResponse({ success: true });
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return corsResponse({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -131,8 +131,8 @@ export default function CustomersPage() {
                         {formatPhone(customer.phone)}
                       </a>
                     </td>
-                    <td style={{ maxWidth: 220 }}>
-                      <span className="truncate" title={customer.address}>
+                    <td style={{ maxWidth: 240 }}>
+                      <span className="truncate" title={customer.address} style={{ maxWidth: 240 }}>
                         {customer.address}
                       </span>
                     </td>

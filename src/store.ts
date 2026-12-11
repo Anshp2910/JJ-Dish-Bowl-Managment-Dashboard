@@ -52,9 +52,10 @@ export const resultErr = (error: string): Result<never> => ({ ok: false, error }
 // ===========================
 
 /* eslint-disable @typescript/no-unsafe-assignment, @typescript/no-unsafe-member-access */
-const API_BASE: string = typeof window !== 'undefined' 
-  ? ((process.env as Record<string, string>).NEXT_PUBLIC_API_URL) || ''
-  : '';
+// Always talk to the same origin that served the page. The API route handlers
+// live in this app, so an absolute cross-origin URL only adds CORS failure modes
+// and breaks local previews.
+const API_BASE = '';
 const CACHE_KEY = 'jay-jalaram-cache-v1';
 const FETCH_TIMEOUT_MS = 5000;
 

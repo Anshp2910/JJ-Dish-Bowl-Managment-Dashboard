@@ -1,5 +1,5 @@
-import { NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { corsResponse } from '@/lib/cors';
 
 const schema = `
 SET search_path = public;
@@ -92,9 +92,9 @@ export async function POST() {
         await query(stmt.trim());
       }
     }
-    return NextResponse.json({ success: true, message: 'Database schema initialized' });
+    return corsResponse({ success: true, message: 'Database schema initialized' });
   } catch (e) {
     console.error(e);
-    return NextResponse.json({ error: 'Failed to initialize database', details: String(e) }, { status: 500 });
+    return corsResponse({ error: 'Failed to initialize database', details: String(e) }, { status: 500 });
   }
 }
