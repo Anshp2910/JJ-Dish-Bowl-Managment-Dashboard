@@ -8,3 +8,4 @@ node_modules
 .env.*.local
 *.d.ts
 !next-env.d.ts
+!src/globals.d.ts
