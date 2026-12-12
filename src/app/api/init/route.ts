@@ -7,15 +7,16 @@ const schema = `
 SET search_path = public;
 
 CREATE TABLE IF NOT EXISTS inventory (
-  id             TEXT PRIMARY KEY,
-  code           TEXT NOT NULL,
-  name           TEXT NOT NULL,
-  total_qty      INTEGER NOT NULL,
-  available_qty  INTEGER NOT NULL,
-  rented_price   NUMERIC NOT NULL DEFAULT 0,
-  missing_charge NUMERIC NOT NULL DEFAULT 0,
-  created_at     TEXT NOT NULL,
-  updated_at     TEXT NOT NULL
+  id                   TEXT PRIMARY KEY,
+  code                 TEXT NOT NULL,
+  name                 TEXT NOT NULL,
+  dish_qty             INTEGER NOT NULL DEFAULT 0,
+  bowl_qty             INTEGER NOT NULL DEFAULT 0,
+  combined_rate_per_pc NUMERIC NOT NULL DEFAULT 0,
+  dish_missing_rate    NUMERIC NOT NULL DEFAULT 0,
+  bowl_missing_rate    NUMERIC NOT NULL DEFAULT 0,
+  created_at           TEXT NOT NULL,
+  updated_at           TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS customers (
@@ -49,16 +50,20 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 
 CREATE TABLE IF NOT EXISTS order_items (
-  order_id            TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-  inventory_id        TEXT NOT NULL REFERENCES inventory(id),
-  inventory_code      TEXT NOT NULL,
-  inventory_name      TEXT NOT NULL,
-  rented_qty          INTEGER NOT NULL,
-  returned_good_qty   INTEGER NOT NULL DEFAULT 0,
-  missing_qty         INTEGER NOT NULL DEFAULT 0,
-  missing_charge_rate NUMERIC NOT NULL DEFAULT 0,
-  added_missing_charge NUMERIC NOT NULL DEFAULT 0,
-  rented_price        NUMERIC NOT NULL DEFAULT 0,
+  order_id              TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  inventory_id          TEXT NOT NULL REFERENCES inventory(id),
+  inventory_code        TEXT NOT NULL,
+  inventory_name        TEXT NOT NULL,
+  rented_dish_qty       INTEGER NOT NULL DEFAULT 0,
+  rented_bowl_qty       INTEGER NOT NULL DEFAULT 0,
+  returned_good_dish_qty INTEGER NOT NULL DEFAULT 0,
+  returned_good_bowl_qty INTEGER NOT NULL DEFAULT 0,
+  missing_dish_qty      INTEGER NOT NULL DEFAULT 0,
+  missing_bowl_qty      INTEGER NOT NULL DEFAULT 0,
+  dish_missing_rate     NUMERIC NOT NULL DEFAULT 0,
+  bowl_missing_rate     NUMERIC NOT NULL DEFAULT 0,
+  added_missing_charge  NUMERIC NOT NULL DEFAULT 0,
+  combined_rate_per_pc  NUMERIC NOT NULL DEFAULT 0,
   PRIMARY KEY (order_id, inventory_id)
 );
 
@@ -70,8 +75,10 @@ CREATE TABLE IF NOT EXISTS loss_log (
   customer_name       TEXT NOT NULL,
   item_code           TEXT NOT NULL,
   item_name           TEXT NOT NULL,
-  missing_qty         INTEGER NOT NULL,
-  missing_charge_rate NUMERIC NOT NULL,
+  missing_dish_qty    INTEGER NOT NULL DEFAULT 0,
+  missing_bowl_qty    INTEGER NOT NULL DEFAULT 0,
+  dish_missing_rate   NUMERIC NOT NULL DEFAULT 0,
+  bowl_missing_rate   NUMERIC NOT NULL DEFAULT 0,
   total_loss_amount   NUMERIC NOT NULL,
   recorded_at         TEXT NOT NULL
 );

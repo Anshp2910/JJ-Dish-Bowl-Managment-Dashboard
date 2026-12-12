@@ -30,15 +30,51 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { code, name, dishQty, bowlQty, combinedRatePerPc, dishMissingRate, bowlMissingRate } = body;
     
     const patch: Record<string, unknown> = {};
-    if (code) patch.code = code;
-    if (name) patch.name = name;
-    if (dishQty !== undefined) patch.dishQty = dishQty;
-    if (bowlQty !== undefined) patch.bowlQty = bowlQty;
-    if (combinedRatePerPc !== undefined) patch.combinedRatePerPc = combinedRatePerPc;
-    if (dishMissingRate !== undefined) patch.dishMissingRate = dishMissingRate;
-    if (bowlMissingRate !== undefined) patch.bowlMissingRate = bowlMissingRate;
-    
+    if (code !== undefined) {
+      const trimmed = String(code).trim();
+      if (!trimmed) return corsResponse({ error: 'Item code cannot be empty' }, { status: 400 });
+      patch.code = trimmed;
+    }
+    if (name !== undefined) {
+      const trimmed = String(name).trim();
+      if (!trimmed) return corsResponse({ error: 'Item name cannot be empty' }, { status: 400 });
+      patch.name = trimmed;
+    }
+    if (dishQty !== undefined) {
+      const n = Number(dishQty);
+      if (!Number.isInteger(n) || n < 0) return corsResponse({ error: 'Dish quantity must be a whole number of 0 or more' }, { status: 400 });
+      patch.dishQty = n;
+    }
+    if (bowlQty !== undefined) {
+      const n = Number(bowlQty);
+      if (!Number.isInteger(n) || n < 0) return corsResponse({ error: 'Bowl quantity must be a whole number of 0 or more' }, { status: 400 });
+      patch.bowlQty = n;
+    }
+    for (const [key, label] of [
+      ['combinedRatePerPc', 'Combined rate'],
+      ['dishMissingRate', 'Dish missing rate'],
+      ['bowlMissingRate', 'Bowl missing rate'],
+    ] as const) {
+      const raw = (body as Record<string, unknown>)[key];
+      if (raw === undefined) continue;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n < 0) {
+        return corsResponse({ error: `${label} must be 0 or more` }, { status: 400 });
+      }
+      patch[key] = n;
+    }
+
     if (Object.keys(patch).length === 0) return corsResponse({ error: 'No valid fields to update' }, { status: 400 });
+
+    if (patch.code !== undefined) {
+      const clash = await query(
+        'SELECT 1 FROM public.inventory WHERE UPPER(code) = UPPER($1) AND id <> $2 LIMIT 1',
+        [patch.code, id],
+      );
+      if (clash.length > 0) {
+        return corsResponse({ error: `Item code ${patch.code} already exists` }, { status: 409 });
+      }
+    }
     
     const setClause = Object.keys(patch).map((k, i) => {
       const colMap: Record<string, string> = { 
@@ -75,6 +111,16 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   try {
     const { id } = await params;
+    const refs = await query<{ count: string }>(
+      'SELECT COUNT(*)::text AS count FROM public.order_items WHERE inventory_id = $1',
+      [id],
+    );
+    if (Number(refs[0]?.count ?? 0) > 0) {
+      return corsResponse(
+        { error: 'This item is used in existing orders and cannot be deleted' },
+        { status: 409 },
+      );
+    }
     const result = await query('DELETE FROM public.inventory WHERE id = $1 RETURNING id', [id]);
     if (result.length === 0) return corsResponse({ error: 'Item not found' }, { status: 404 });
     return corsResponse({ success: true });

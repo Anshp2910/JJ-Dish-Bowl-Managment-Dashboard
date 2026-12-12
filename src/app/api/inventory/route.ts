@@ -27,15 +27,41 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { code, name, dishQty, bowlQty, combinedRatePerPc, dishMissingRate, bowlMissingRate } = body;
-    
-    if (!code || !name || !Number.isInteger(dishQty) || dishQty < 0 || !Number.isInteger(bowlQty) || bowlQty < 0) {
-      return corsResponse({ error: 'Item code, name and valid quantities are required' }, { status: 400 });
+    const {
+      code: rawCode,
+      name: rawName,
+      dishQty: rawDishQty,
+      bowlQty: rawBowlQty,
+      combinedRatePerPc: rawRate,
+      dishMissingRate: rawDishRate,
+      bowlMissingRate: rawBowlRate,
+    } = body;
+
+    const code = String(rawCode ?? '').trim();
+    const name = String(rawName ?? '').trim();
+    const dishQty = Number(rawDishQty);
+    const bowlQty = Number(rawBowlQty);
+    const combinedRatePerPc = Number(rawRate ?? 0);
+    const dishMissingRate = Number(rawDishRate ?? 0);
+    const bowlMissingRate = Number(rawBowlRate ?? 0);
+
+    if (!code || !name) {
+      return corsResponse({ error: 'Item code and name are required' }, { status: 400 });
     }
-    
-    const totalQty = (dishQty || 0) + (bowlQty || 0);
-    if (totalQty < 1) {
+    if (!Number.isInteger(dishQty) || dishQty < 0 || !Number.isInteger(bowlQty) || bowlQty < 0) {
+      return corsResponse({ error: 'Dish and bowl quantities must be whole numbers of 0 or more' }, { status: 400 });
+    }
+    if (dishQty + bowlQty < 1) {
       return corsResponse({ error: 'At least one dish or bowl is required' }, { status: 400 });
+    }
+    for (const [value, label] of [
+      [combinedRatePerPc, 'Combined rate'],
+      [dishMissingRate, 'Dish missing rate'],
+      [bowlMissingRate, 'Bowl missing rate'],
+    ] as const) {
+      if (!Number.isFinite(value) || value < 0) {
+        return corsResponse({ error: `${label} must be 0 or more` }, { status: 400 });
+      }
     }
 
     const clash = await query('SELECT 1 FROM public.inventory WHERE UPPER(code) = UPPER($1) LIMIT 1', [code]);
@@ -46,17 +72,17 @@ export async function POST(req: NextRequest) {
     await query(
       `INSERT INTO public.inventory (id, code, name, dish_qty, bowl_qty, combined_rate_per_pc, dish_missing_rate, bowl_missing_rate, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
-      [id, code, name, dishQty || 0, bowlQty || 0, combinedRatePerPc ?? 0, dishMissingRate ?? 0, bowlMissingRate ?? 0, stamp],
+      [id, code, name, dishQty, bowlQty, combinedRatePerPc, dishMissingRate, bowlMissingRate, stamp],
     );
     return corsResponse({ 
       id, 
       code, 
       name, 
-      dishQty: dishQty || 0, 
-      bowlQty: bowlQty || 0,
-      combinedRatePerPc: combinedRatePerPc ?? 0,
-      dishMissingRate: dishMissingRate ?? 0,
-      bowlMissingRate: bowlMissingRate ?? 0,
+      dishQty, 
+      bowlQty,
+      combinedRatePerPc,
+      dishMissingRate,
+      bowlMissingRate,
       createdAt: stamp, 
       updatedAt: stamp 
     });

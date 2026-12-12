@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const rows = await query<{ code: string; name: string; qty: number }>(
-      `SELECT i.code, i.name, SUM(oi.rented_qty) AS qty
+      `SELECT i.code, i.name, SUM(oi.rented_dish_qty + oi.rented_bowl_qty) AS qty
          FROM public.order_items oi JOIN public.inventory i ON i.id = oi.inventory_id
         GROUP BY i.code, i.name ORDER BY qty DESC LIMIT 6`,
     );

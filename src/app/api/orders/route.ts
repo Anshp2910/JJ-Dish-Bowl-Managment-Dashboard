@@ -145,13 +145,6 @@ export async function POST(req: NextRequest) {
       }
       
       // Check available stock
-      const availableDishQty = Number(invRow.dish_qty) - Number(invRow.available_dish_qty || 0);
-      const availableBowlQty = Number(invRow.bowl_qty) - Number(invRow.available_bowl_qty || 0);
-      
-      // For now, we'll check total available since we don't have separate available tracking yet
-      const totalAvailable = (Number(invRow.dish_qty) - Number(invRow.dish_qty) + Number(invRow.bowl_qty) - Number(invRow.bowl_qty)) || 0;
-      
-      // Check dish availability
       if (Number(line.rentedDishQty) > Number(invRow.dish_qty)) {
         return corsResponse({ error: `Only ${invRow.dish_qty} dishes of ${invRow.code} available` }, { status: 409 });
       }

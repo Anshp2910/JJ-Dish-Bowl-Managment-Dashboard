@@ -24,12 +24,6 @@ import type {
   OrderStatus,
   TopRentedItem,
 } from './types';
-import {
-  buildSeedInventory,
-  buildSeedCustomers,
-  buildSeedOrders,
-  buildSeedLossLog,
-} from './seed';
 import { getStatusLabel, getStatusBadgeVariant } from './lib/status';
 
 
@@ -69,17 +63,6 @@ interface StoreState {
 const listeners = new Set<() => void>();
 let storeVersion = 0;
 let connection: 'connecting' | 'online' | 'offline' = 'connecting';
-
-function seedState(): StoreState {
-  const customers = buildSeedCustomers();
-  const orders = buildSeedOrders();
-  return {
-    inventory: buildSeedInventory(orders),
-    customers,
-    orders,
-    lossLog: buildSeedLossLog(orders),
-  };
-}
 
 function emptyState(): StoreState {
   return {
@@ -658,13 +641,13 @@ export function getCustomerOrders(customerId: string): RentalOrder[] {
 
 /**
  * Online: re-read the database (changes live there).
- * Offline: restore the local sample dataset.
+ * Offline: clear the local cache — the app never fabricates sample records.
  */
 export async function resetState(): Promise<void> {
   if (connection === 'online') {
     await refresh();
     return;
   }
-  state = seedState();
+  state = emptyState();
   commit();
 }
