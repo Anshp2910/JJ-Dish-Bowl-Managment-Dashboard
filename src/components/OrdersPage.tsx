@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from 'react';
 import { Package, Search, ShoppingBag } from 'lucide-react';
-import { formatCurrency, formatDate } from '../lib/utils';
+import { formatCurrency, formatDate, formatPhone } from '../lib/utils';
 import { useStoreData, getOrderListViewItems } from '../store';
 import StatusBadge from './ui/StatusBadge';
 import type { OrderStatus } from '../types';
@@ -117,9 +117,9 @@ export default function OrdersPage({ onTrackOrder, onViewBill }: OrdersPageProps
                   <th>Order No</th>
                   <th>Customer</th>
                   <th>Period</th>
-                  <th>Items Summary</th>
+                  <th>Items</th>
                   <th className="text-right">Base Total</th>
-                  <th className="text-right">Missing/Damage</th>
+                  <th className="text-right">Missing/Dmg</th>
                   <th className="text-right">Grand Total</th>
                   <th className="text-right">Balance</th>
                   <th>Status</th>
@@ -137,49 +137,60 @@ export default function OrdersPage({ onTrackOrder, onViewBill }: OrdersPageProps
                         <div className="customer-avatar" aria-hidden="true">
                           {order.customerName.charAt(0)}
                         </div>
-                        <div>
-                          <div style={{ fontWeight: 500, fontSize: 13 }}>{order.customerName}</div>
-                          <a href={`tel:${order.customerPhone}`} className="customer-phone-link" style={{ fontSize: 12 }}>
-                            {order.customerPhone}
+                        <div className="customer-info">
+                          <div className="customer-name">{order.customerName}</div>
+                          <a href={`tel:${order.customerPhone}`} className="customer-phone-link">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                            </svg>
+                            {formatPhone(order.customerPhone)}
                           </a>
                         </div>
                       </div>
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      <span className="tabular-nums">{formatDate(order.orderDate)}</span>
-                      <span style={{ color: 'var(--text-secondary)', margin: '0 4px' }}>→</span>
-                      <span className="tabular-nums">{formatDate(order.returnDate)}</span>
-                      <br />
-                      <span className="text-caption" style={{ fontSize: 10 }}>{order.durationDays} days</span>
+                    <td>
+                      <div className="table-period">
+                        <div className="period-dates">
+                          <span className="tabular-nums">{formatDate(order.orderDate)}</span>
+                          <span className="period-separator">→</span>
+                          <span className="tabular-nums">{formatDate(order.returnDate)}</span>
+                        </div>
+                        <span className="period-duration">{order.durationDays} days</span>
+                      </div>
                     </td>
-                    <td style={{ fontSize: 12, color: 'var(--text-secondary)' }} className="tabular-nums">
+                    <td className="items-summary" title={order.itemsSummary}>
                       {order.itemsSummary}
                     </td>
-                    <td className="text-right tabular-nums">{formatCurrency(order.baseTotal)}</td>
-                    <td className="text-right tabular-nums">
+                    <td className="base-total-cell text-right">{formatCurrency(order.baseTotal)}</td>
+                    <td className="missing-damage-cell text-right">
                       {order.missingDamageExtra > 0 ? (
-                        <span style={{ color: 'var(--badge-kumkum)', fontWeight: 600 }}>
-                          +{formatCurrency(order.missingDamageExtra)}
-                        </span>
+                        <span className="missing-damage-amount">+{formatCurrency(order.missingDamageExtra)}</span>
                       ) : (
-                        '—'
+                        <span className="missing-damage-none">—</span>
                       )}
                     </td>
-                    <td className="text-right tabular-nums font-semibold">
-                      {formatCurrency(order.grandTotal)}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {order.status === 'SETTLED' ? (
-                        <span style={{ color: 'var(--badge-peacock)' }}>Settled</span>
-                      ) : order.balanceDue > 0 ? (
-                        <span style={{ color: 'var(--badge-kumkum)', fontWeight: 600 }}>
-                          {formatCurrency(order.balanceDue)}
-                        </span>
-                      ) : (
-                        <span style={{ color: 'var(--badge-peacock)' }}>—</span>
-                      )}
-                    </td>
+                    <td className="grand-total-cell text-right">{formatCurrency(order.grandTotal)}</td>
                     <td>
+                      <div className="balance-cell text-right">
+                        {order.status === 'SETTLED' ? (
+                          <>
+                            <span className="balance-amount settled">Settled</span>
+                            <span className="balance-label settled">Fully Paid</span>
+                          </>
+                        ) : order.balanceDue > 0 ? (
+                          <>
+                            <span className="balance-amount due">{formatCurrency(order.balanceDue)}</span>
+                            <span className="balance-label due">Balance Due</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="balance-amount settled">—</span>
+                            <span className="balance-label settled">No Balance</span>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                    <td className="text-center">
                       <StatusBadge status={order.status} pulse={order.status === 'OUT_FOR_DELIVERY'} />
                     </td>
                     <td className="text-center">
