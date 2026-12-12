@@ -16,6 +16,7 @@ import OrderBillModal from './components/orders/OrderBillModal';
 import { ToastProvider } from './lib/toast';
 import { useToast } from './lib/useToast';
 import { init, resetState } from './store';
+import { initRealtime, disconnectRealtime } from './lib/realtime';
 
 export type Page = 'dashboard' | 'orders' | 'customers' | 'inventory';
 
@@ -54,6 +55,10 @@ function AppShell() {
 
   useEffect(() => {
     void init();
+    void initRealtime();
+    return () => {
+      disconnectRealtime();
+    };
   }, []);
 
   // Wide tables scroll horizontally inside their card. Tag each wrapper with its

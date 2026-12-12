@@ -1046,6 +1046,21 @@ input[type="number"] {
   background: var(--jjm-warning-soft);
   color: var(--jjm-warning);
 }
+.connection-pill.online {
+  background: var(--jjm-success-soft);
+  color: var(--jjm-success);
+}
+.connection-pill.connecting {
+  background: var(--jjm-gold-soft);
+  color: var(--jjm-gold);
+}
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 .header-date-chip {
   display: inline-flex;
   align-items: center;

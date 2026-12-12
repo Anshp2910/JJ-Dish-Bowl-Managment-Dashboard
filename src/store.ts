@@ -111,7 +111,7 @@ function persistCache(): void {
 }
 
 /** Update the cache and notify every subscriber (React re-renders consumers). */
-function commit(next?: StoreState): void {
+export function commit(next?: StoreState): void {
   if (next) state = next;
   persistCache();
   storeVersion += 1;

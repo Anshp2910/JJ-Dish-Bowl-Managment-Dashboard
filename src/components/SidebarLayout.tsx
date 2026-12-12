@@ -21,6 +21,8 @@ import {
 import type { Page } from '../App';
 import ConfirmDialog from './ui/ConfirmDialog';
 import { useConnectionStatus } from '../store';
+import { getRealtimeStatus } from '../lib/realtime';
+import { Wifi, WifiOff, Loader2 } from 'lucide-react';
 
 // Pure date formatter - no side effects
 function formatToday(): string {
@@ -58,7 +60,17 @@ export default function SidebarLayout({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
+  const [realtimeStatus, setRealtimeStatus] = useState<ReturnType<typeof getRealtimeStatus>>("disconnected");
   const connection = useConnectionStatus();
+
+  // Poll realtime status every 5 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setRealtimeStatus(getRealtimeStatus());
+    }, 5000);
+    setRealtimeStatus(getRealtimeStatus());
+    return () => clearInterval(interval);
+  }, []);
 
   // Auto-collapse on mobile/tablet
   useEffect(() => {
@@ -156,6 +168,27 @@ export default function SidebarLayout({
           </div>
 
           <div className="header-right">
+            <span
+              className={`connection-pill ${realtimeStatus === "connected" ? "online" : realtimeStatus === "connecting" ? "connecting" : realtimeStatus === "configured" ? "connecting" : "offline"}`}
+              title={
+                realtimeStatus === "connected"
+                  ? "Realtime active — fast polling (2s)"
+                  : realtimeStatus === "connecting" || realtimeStatus === "configured"
+                  ? "Realtime configured — starting..."
+                  : "Realtime not configured — manual refresh needed"
+              }
+            >
+              {realtimeStatus === "connected" && <Wifi size={13} />}
+              {(realtimeStatus === "connecting" || realtimeStatus === "configured") && <Loader2 size={13} className="animate-spin" />}
+              {realtimeStatus === "disconnected" && <WifiOff size={13} />}
+              <span className="hide-xs">
+                {realtimeStatus === "connected"
+                  ? "Live"
+                  : realtimeStatus === "connecting" || realtimeStatus === "configured"
+                  ? "Connecting..."
+                  : "Offline"}
+              </span>
+            </span>
             {connection === 'offline' && (
               <span className="connection-pill offline" title="API server unreachable — showing local sample data; changes are disabled">
                 <CloudOff size={13} />
