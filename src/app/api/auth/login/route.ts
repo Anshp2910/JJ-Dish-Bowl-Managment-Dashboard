@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { SignJWT } from "jose";
-import { cookies } from "next/headers";
 
 const SECRET_KEY = new TextEncoder().encode(process.env.NEXTAUTH_SECRET || "fallback-secret");
 
@@ -62,17 +61,8 @@ export async function POST(request: NextRequest) {
       .setExpirationTime("7d")
       .sign(SECRET_KEY);
 
-    // Set cookie
-    const cookieStore = await cookies();
-    cookieStore.set("auth_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 7 * 24 * 60 * 60, // 7 days
-      path: "/",
-    });
-
-    return NextResponse.json({
+    // Set cookie on response
+    const response = NextResponse.json({
       user: {
         id: user.id,
         email: user.email,
@@ -80,6 +70,16 @@ export async function POST(request: NextRequest) {
         image: user.image,
       },
     });
+    
+    response.cookies.set("auth_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60, // 7 days
+      path: "/",
+    });
+
+    return response;
   } catch (error) {
     console.error("Login error:", error);
     return NextResponse.json(

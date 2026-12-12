@@ -6,7 +6,7 @@ export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { auth } from '@/lib/auth';
+import { jwtVerify } from 'jose';
 import { rateLimitMiddleware } from '@/middleware-rate-limit';
 
 // Public paths that don't require authentication
@@ -83,10 +83,7 @@ export async function middleware(request: NextRequest) {
     response.headers.set('Access-Control-Allow-Credentials', 'true');
   }
 
-  // Test header to verify middleware is running
-  response.headers.set('x-middleware', 'running');
-
-  // Allow public paths - skip auth check for these
+  // Allow public paths
   if (publicPaths.some(path => pathname === path || pathname.startsWith(path + '/'))) {
     return response;
   }
@@ -110,37 +107,10 @@ export async function middleware(request: NextRequest) {
     );
   }
 
-  // Verify token using crypto.subtle (works in edge runtime)
+  // Verify token using jose (compatible with SignJWT)
   try {
-    const SECRET = process.env.NEXTAUTH_SECRET || 'fallback-secret';
-    const key = await crypto.subtle.importKey(
-      'raw',
-      new TextEncoder().encode(SECRET),
-      { name: 'HMAC', hash: 'SHA-256' },
-      false,
-      ['sign', 'verify']
-    );
-
-    const [headerB64, payloadB64, signatureB64] = authToken.split('.');
-    const data = `${headerB64}.${payloadB64}`;
-    const signature = new Uint8Array(
-      atob(signatureB64.replace(/-/g, '+').replace(/_/g, '/'))
-        .split('')
-        .map(c => c.charCodeAt(0))
-    );
-
-    const valid = await crypto.subtle.verify(
-      'HMAC',
-      key,
-      signature,
-      new TextEncoder().encode(data)
-    );
-
-    if (!valid) {
-      throw new Error('Invalid signature');
-    }
-
-    const payload = JSON.parse(atob(payloadB64.replace(/-/g, '+').replace(/_/g, '/')));
+    const SECRET = new TextEncoder().encode(process.env.NEXTAUTH_SECRET || 'fallback-secret');
+    const { payload } = await jwtVerify(authToken, SECRET);
     
     // Check expiration
     if (payload.exp && payload.exp * 1000 < Date.now()) {
@@ -148,8 +118,8 @@ export async function middleware(request: NextRequest) {
     }
 
     if (pathname.startsWith('/api/')) {
-      response.headers.set('x-user-email', payload.email);
-      response.headers.set('x-user-id', payload.id);
+      response.headers.set('x-user-email', payload.email as string);
+      response.headers.set('x-user-id', payload.id as string);
     }
   } catch (error) {
     console.error('Auth verification failed:', error);
