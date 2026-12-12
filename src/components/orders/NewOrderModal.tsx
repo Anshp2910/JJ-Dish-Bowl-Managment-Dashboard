@@ -103,8 +103,10 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
     () =>
       lines.map((line) => {
         const item = inventory.find((i) => i.id === line.inventoryId)!;
-        const totalQty = line.dishQty + line.bowlQty;
-        return { line, item, rowTotal: totalQty * item.combinedRatePerPc * days };
+        // Rental charge uses dish quantity only. Bowls are issued at ₹0 rental
+        // and tracked separately for stock + missing-bowl penalty on return.
+        const rowTotal = line.dishQty * item.combinedRatePerPc * days;
+        return { line, item, rowTotal };
       }),
     [lines, inventory, days],
   );
@@ -531,7 +533,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
         <div className="selected-items-panel">
           <div className="selected-items-header">
             <span>Selected Items</span>
-            <span className="text-caption">Rented Qty × ₹/day × {days} day{days > 1 ? 's' : ''}</span>
+            <span className="text-caption">Dish Qty × ₹/day × {days} day{days > 1 ? 's' : ''} · Bowls at ₹0 rental</span>
           </div>
           {lineDetails.map(({ line, item, rowTotal }) => {
             const qtyError = qtyErrorFor(item, line.dishQty, line.bowlQty);
@@ -626,7 +628,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
       <div className="calc-footer mt-4">
         <div className="calc-footer-row">
           <span className="calc-footer-label">
-            Total Rental Price ({lines.length} item{lines.length === 1 ? '' : 's'} × ₹/day × {days}d)
+            Total Rental Price (Dish Qty × ₹/day × {days}d)
           </span>
           <span className="calc-footer-value tabular-nums">{formatCurrency(totalRentalPrice)}</span>
         </div>
@@ -657,7 +659,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
         </div>
         {datesValid && (
           <div className="calc-footer-note">
-            Rental period: {formatDate(orderDate)} → {formatDate(returnDate)} ({days} day{days > 1 ? 's' : ''})
+            Rental charged on Dish Qty only · Bowls tracked for stock & missing return
           </div>
         )}
       </div>

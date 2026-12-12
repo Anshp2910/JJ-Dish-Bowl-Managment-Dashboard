@@ -91,8 +91,8 @@ export default function OrderBillModal({ orderId, onClose }: OrderBillModalProps
             </thead>
             <tbody>
               {order.items.map((item) => {
-                const totalPieces = item.rentedDishQty + item.rentedBowlQty;
-                const amount = totalPieces * item.combinedRatePerPc * order.durationDays;
+                // Rental charged on dish quantity only. Bowls are issued at ₹0 rental.
+                const amount = item.rentedDishQty * item.combinedRatePerPc * order.durationDays;
                 return (
                   <tr key={item.inventoryId}>
                     <td><span className="inventory-item-code">{item.inventoryCode}</span></td>

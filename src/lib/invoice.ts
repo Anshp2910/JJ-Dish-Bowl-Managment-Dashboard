@@ -31,8 +31,8 @@ export function buildInvoiceHtml(order: RentalOrder): string {
   const rentalRows = order.items
     .map(
       (item) => {
-        const totalPieces = item.rentedDishQty + item.rentedBowlQty;
-        const amount = totalPieces * item.combinedRatePerPc * order.durationDays;
+        // Rental charged on dish quantity only; bowls issued at ₹0 rental.
+        const amount = item.rentedDishQty * item.combinedRatePerPc * order.durationDays;
         return `
         <tr>
           <td>${esc(item.inventoryCode)}</td>

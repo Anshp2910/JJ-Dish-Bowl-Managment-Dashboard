@@ -153,8 +153,9 @@ export async function POST(req: NextRequest) {
       }
 
       const rentedPrice = Number(invRow.combined_rate_per_pc);
-      const totalRentedQty = rentedDishQty + rentedBowlQty;
-      baseRentalTotal += totalRentedQty * rentedPrice * durationDays;
+      // Rental charge uses dish quantity only. Bowls are issued at ₹0 rental
+      // and tracked for stock + separate missing-bowl penalty on return.
+      baseRentalTotal += rentedDishQty * rentedPrice * durationDays;
       
       orderItems.push({
         inventoryId: invRow.id, 

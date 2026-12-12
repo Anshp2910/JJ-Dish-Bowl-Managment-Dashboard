@@ -399,7 +399,9 @@ app.post('/api/orders', async (req, res) => {
     const combinedRatePerPc = Number(inv.combined_rate_per_pc);
     const dishMissingRate = Number(inv.dish_missing_rate);
     const bowlMissingRate = Number(inv.bowl_missing_rate);
-    const rowTotal = (rentedDishQty + rentedBowlQty) * combinedRatePerPc * durationDays;
+    // Rental charge uses dish quantity only. Bowls are issued at ₹0 rental
+    // and tracked for stock + separate missing-bowl penalty on return.
+    const rowTotal = rentedDishQty * combinedRatePerPc * durationDays;
     baseRentalTotal += rowTotal;
     orderItems.push({
       inventoryId: inv.id,
