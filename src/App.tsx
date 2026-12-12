@@ -125,7 +125,7 @@ function AppShell() {
   const renderPage = () => {
     switch (currentPage) {
       case 'dashboard':
-        return <Dashboard onTrackOrder={trackOrder} onViewBill={viewBill} />;
+        return <Dashboard onTrackOrder={trackOrder} onViewBill={viewBill} onNewOrder={openNewOrder} />;
       case 'orders':
         return <OrdersPage onTrackOrder={trackOrder} onViewBill={viewBill} />;
       case 'customers':

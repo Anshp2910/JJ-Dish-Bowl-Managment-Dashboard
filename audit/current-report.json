@@ -1,0 +1,27 @@
+{
+  "startedAt": "2026-12-12T14:47:01.260Z",
+  "checks": [],
+  "views": {},
+  "dialogs": {},
+  "errors": {
+    "console": [
+      {
+        "phase": "login",
+        "text": "Failed to load resource: the server responded with a status of 429 ()"
+      }
+    ],
+    "page": [],
+    "http": [
+      {
+        "phase": "login",
+        "status": 429,
+        "method": "GET",
+        "type": "document",
+        "url": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2"
+      }
+    ],
+    "failed": []
+  },
+  "screenshots": {},
+  "fatal": "page.waitForSelector: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#email') to be visible\u001b[22m\n\n    at C:\\Jay Jalaram Dashboard\\audit\\verify-current.mjs:55:14"
+}

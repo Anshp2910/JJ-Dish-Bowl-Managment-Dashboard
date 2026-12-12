@@ -129,6 +129,18 @@ export default function SidebarLayout({
           })}
         </nav>
 
+        <div className="sidebar-cta-wrap">
+          <button
+            type="button"
+            className="sidebar-cta"
+            onClick={onNewOrder}
+            title="New rental order"
+          >
+            <Plus size={16} />
+            <span className="sidebar-link-text">New Rental</span>
+          </button>
+        </div>
+
         <div className="sidebar-footer">
           <button type="button" className="sidebar-toggle" onClick={toggleCollapse} title="Toggle sidebar">
             {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
@@ -202,10 +214,10 @@ export default function SidebarLayout({
               type="button"
               className="btn btn-primary btn-sm"
               onClick={onNewOrder}
-              aria-label="New order"
+              aria-label="New rental order"
             >
               <Plus size={14} />
-              <span className="hide-xs">New Order</span>
+              <span className="hide-xs">New Rental</span>
             </button>
             <div className="header-user">
               <div className="header-avatar" aria-hidden="true">JJ</div>

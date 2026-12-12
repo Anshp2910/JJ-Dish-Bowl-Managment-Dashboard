@@ -1,0 +1,820 @@
+{
+  "errors": {
+    "console": [],
+    "page": [],
+    "http": [],
+    "failed": []
+  },
+  "shots": {
+    "login-1280-clean.png": "C:\\Jay Jalaram Dashboard\\audit\\login-1280-clean.png",
+    "inventory-768-clean.png": "C:\\Jay Jalaram Dashboard\\audit\\inventory-768-clean.png",
+    "inventory-768-clean-viewport.png": "C:\\Jay Jalaram Dashboard\\audit\\inventory-768-clean-viewport.png",
+    "inventory-360-clean.png": "C:\\Jay Jalaram Dashboard\\audit\\inventory-360-clean.png",
+    "inventory-360-clean-viewport.png": "C:\\Jay Jalaram Dashboard\\audit\\inventory-360-clean-viewport.png",
+    "inventory-360-menu-open.png": "C:\\Jay Jalaram Dashboard\\audit\\inventory-360-menu-open.png",
+    "dashboard-768.png": "C:\\Jay Jalaram Dashboard\\audit\\dashboard-768.png",
+    "dashboard-768-viewportsize.png": "C:\\Jay Jalaram Dashboard\\audit\\dashboard-768-viewportsize.png",
+    "dashboard-360.png": "C:\\Jay Jalaram Dashboard\\audit\\dashboard-360.png",
+    "dashboard-360-viewportsize.png": "C:\\Jay Jalaram Dashboard\\audit\\dashboard-360-viewportsize.png",
+    "orders-768.png": "C:\\Jay Jalaram Dashboard\\audit\\orders-768.png",
+    "orders-768-viewportsize.png": "C:\\Jay Jalaram Dashboard\\audit\\orders-768-viewportsize.png",
+    "orders-360.png": "C:\\Jay Jalaram Dashboard\\audit\\orders-360.png",
+    "orders-360-viewportsize.png": "C:\\Jay Jalaram Dashboard\\audit\\orders-360-viewportsize.png"
+  },
+  "views": {
+    "inventory-768": {
+      "url": "https://jayjalaram.dpdns.org/?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2#/inventory",
+      "viewport": {
+        "width": 768,
+        "height": 900
+      },
+      "docScrollWidth": 768,
+      "pageOverflows": false,
+      "sidebar": {
+        "x": 0,
+        "right": 64,
+        "width": 64,
+        "transform": "none",
+        "position": "fixed",
+        "overflowX": "visible",
+        "scrollWidth": 63,
+        "clientWidth": 63,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "sidebarNavFirstLink": {
+        "x": 16,
+        "width": 31,
+        "text": "Dashboard"
+      },
+      "main": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "header": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "sticky",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerRight": {
+        "x": 205,
+        "right": 744,
+        "width": 539,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 539,
+        "clientWidth": 539,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerDate": {
+        "x": 299,
+        "right": 409,
+        "width": 110,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 110,
+        "clientWidth": 110,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfo": {
+        "x": 586,
+        "right": 696,
+        "width": 110,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 110,
+        "clientWidth": 110,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfoVisibleWidth": 110,
+      "workspaceContent": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "block",
+        "whiteSpace": "normal"
+      },
+      "contentUnderSidebarPx": 64,
+      "titleOverlappedPx": 40,
+      "title": "Inventory",
+      "tableScrollLeft": 0,
+      "tableScrollWidth": 1272,
+      "tableClientWidth": 718,
+      "kpiCols": "352px 352px",
+      "fontFamilyBody": "\"Times New Roman\"",
+      "fontStatus": "loaded"
+    },
+    "inventory-360": {
+      "url": "https://jayjalaram.dpdns.org/?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2#/inventory",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "docScrollWidth": 472,
+      "pageOverflows": true,
+      "sidebar": {
+        "x": 0,
+        "right": 64,
+        "width": 64,
+        "transform": "none",
+        "position": "fixed",
+        "overflowX": "visible",
+        "scrollWidth": 63,
+        "clientWidth": 63,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "sidebarNavFirstLink": {
+        "x": 16,
+        "width": 31,
+        "text": "Dashboard"
+      },
+      "main": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 472,
+        "clientWidth": 360,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "header": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "sticky",
+        "overflowX": "visible",
+        "scrollWidth": 472,
+        "clientWidth": 360,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerRight": {
+        "x": 173,
+        "right": 472,
+        "width": 299,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 299,
+        "clientWidth": 299,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerDate": {
+        "x": 214,
+        "right": 262,
+        "width": 48,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 48,
+        "clientWidth": 48,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfo": {
+        "x": 357,
+        "right": 424,
+        "width": 67,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 67,
+        "clientWidth": 67,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfoVisibleWidth": 67,
+      "workspaceContent": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "display": "block",
+        "whiteSpace": "normal"
+      },
+      "contentUnderSidebarPx": 64,
+      "titleOverlappedPx": 40,
+      "title": "Inventory",
+      "tableScrollLeft": 0,
+      "tableScrollWidth": 1272,
+      "tableClientWidth": 310,
+      "kpiCols": "312px",
+      "fontFamilyBody": "\"Times New Roman\"",
+      "fontStatus": "loaded"
+    },
+    "inventory-360-menu-open": {
+      "url": "https://jayjalaram.dpdns.org/?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2#/inventory",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "docScrollWidth": 472,
+      "pageOverflows": true,
+      "sidebar": {
+        "x": 0,
+        "right": 64,
+        "width": 64,
+        "transform": "matrix(1, 0, 0, 1, 0, 0)",
+        "position": "fixed",
+        "overflowX": "visible",
+        "scrollWidth": 63,
+        "clientWidth": 63,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "sidebarNavFirstLink": {
+        "x": 16,
+        "width": 31,
+        "text": "Dashboard"
+      },
+      "main": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 472,
+        "clientWidth": 360,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "header": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "sticky",
+        "overflowX": "visible",
+        "scrollWidth": 472,
+        "clientWidth": 360,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerRight": {
+        "x": 173,
+        "right": 472,
+        "width": 299,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 299,
+        "clientWidth": 299,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerDate": {
+        "x": 214,
+        "right": 262,
+        "width": 48,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 48,
+        "clientWidth": 48,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfo": {
+        "x": 357,
+        "right": 424,
+        "width": 67,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 67,
+        "clientWidth": 67,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfoVisibleWidth": 67,
+      "workspaceContent": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "display": "block",
+        "whiteSpace": "normal"
+      },
+      "contentUnderSidebarPx": 64,
+      "titleOverlappedPx": 40,
+      "title": "Inventory",
+      "tableScrollLeft": 0,
+      "tableScrollWidth": 1272,
+      "tableClientWidth": 310,
+      "kpiCols": "312px",
+      "fontFamilyBody": "\"Times New Roman\"",
+      "fontStatus": "loaded"
+    },
+    "dashboard-768": {
+      "url": "https://jayjalaram.dpdns.org/?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2#/dashboard",
+      "viewport": {
+        "width": 768,
+        "height": 900
+      },
+      "docScrollWidth": 768,
+      "pageOverflows": false,
+      "sidebar": {
+        "x": 0,
+        "right": 64,
+        "width": 64,
+        "transform": "none",
+        "position": "fixed",
+        "overflowX": "visible",
+        "scrollWidth": 63,
+        "clientWidth": 63,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "sidebarNavFirstLink": {
+        "x": 16,
+        "width": 31,
+        "text": "Dashboard"
+      },
+      "main": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "header": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "sticky",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerRight": {
+        "x": 226,
+        "right": 744,
+        "width": 518,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 518,
+        "clientWidth": 518,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerDate": {
+        "x": 299,
+        "right": 409,
+        "width": 110,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 110,
+        "clientWidth": 110,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfo": {
+        "x": 586,
+        "right": 696,
+        "width": 110,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 110,
+        "clientWidth": 110,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfoVisibleWidth": 110,
+      "workspaceContent": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "block",
+        "whiteSpace": "normal"
+      },
+      "contentUnderSidebarPx": 64,
+      "titleOverlappedPx": 40,
+      "title": "Executive Dashboard",
+      "tableScrollLeft": 0,
+      "tableScrollWidth": 718,
+      "tableClientWidth": 718,
+      "kpiCols": "352px 352px",
+      "fontFamilyBody": "\"Times New Roman\"",
+      "fontStatus": "loaded",
+      "heading": "Executive Dashboard",
+      "emptyStates": [
+        "No revenue recorded yet — create an order to start the trend.",
+        "Nothing rented yet.",
+        "No active orders",
+        "Every rental has been returned and settled. Create a new order to see it here."
+      ]
+    },
+    "dashboard-360": {
+      "url": "https://jayjalaram.dpdns.org/?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2#/dashboard",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "docScrollWidth": 478,
+      "pageOverflows": true,
+      "sidebar": {
+        "x": 0,
+        "right": 64,
+        "width": 64,
+        "transform": "none",
+        "position": "fixed",
+        "overflowX": "visible",
+        "scrollWidth": 63,
+        "clientWidth": 63,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "sidebarNavFirstLink": {
+        "x": 16,
+        "width": 31,
+        "text": "Dashboard"
+      },
+      "main": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 478,
+        "clientWidth": 360,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "header": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "sticky",
+        "overflowX": "visible",
+        "scrollWidth": 478,
+        "clientWidth": 360,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerRight": {
+        "x": 179,
+        "right": 478,
+        "width": 299,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 299,
+        "clientWidth": 299,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerDate": {
+        "x": 220,
+        "right": 268,
+        "width": 48,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 48,
+        "clientWidth": 48,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfo": {
+        "x": 363,
+        "right": 430,
+        "width": 67,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 67,
+        "clientWidth": 67,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfoVisibleWidth": 67,
+      "workspaceContent": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "display": "block",
+        "whiteSpace": "normal"
+      },
+      "contentUnderSidebarPx": 64,
+      "titleOverlappedPx": 40,
+      "title": "Executive Dashboard",
+      "tableScrollLeft": 0,
+      "tableScrollWidth": 310,
+      "tableClientWidth": 310,
+      "kpiCols": "312px",
+      "fontFamilyBody": "\"Times New Roman\"",
+      "fontStatus": "loaded",
+      "heading": "Executive Dashboard",
+      "emptyStates": [
+        "No revenue recorded yet — create an order to start the trend.",
+        "Nothing rented yet.",
+        "No active orders",
+        "Every rental has been returned and settled. Create a new order to see it here."
+      ]
+    },
+    "orders-768": {
+      "url": "https://jayjalaram.dpdns.org/?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2#/orders",
+      "viewport": {
+        "width": 768,
+        "height": 900
+      },
+      "docScrollWidth": 768,
+      "pageOverflows": false,
+      "sidebar": {
+        "x": 0,
+        "right": 64,
+        "width": 64,
+        "transform": "none",
+        "position": "fixed",
+        "overflowX": "visible",
+        "scrollWidth": 63,
+        "clientWidth": 63,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "sidebarNavFirstLink": {
+        "x": 16,
+        "width": 31,
+        "text": "Dashboard"
+      },
+      "main": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "header": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "sticky",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerRight": {
+        "x": 226,
+        "right": 744,
+        "width": 518,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 518,
+        "clientWidth": 518,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerDate": {
+        "x": 299,
+        "right": 409,
+        "width": 110,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 110,
+        "clientWidth": 110,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfo": {
+        "x": 586,
+        "right": 696,
+        "width": 110,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 110,
+        "clientWidth": 110,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfoVisibleWidth": 110,
+      "workspaceContent": {
+        "x": 0,
+        "right": 768,
+        "width": 768,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 768,
+        "clientWidth": 768,
+        "display": "block",
+        "whiteSpace": "normal"
+      },
+      "contentUnderSidebarPx": 64,
+      "titleOverlappedPx": 40,
+      "title": "Order Tracking",
+      "tableScrollLeft": null,
+      "tableScrollWidth": null,
+      "tableClientWidth": null,
+      "kpiCols": null,
+      "fontFamilyBody": "\"Times New Roman\"",
+      "fontStatus": "loaded",
+      "heading": "Order Tracking",
+      "emptyStates": [
+        "No orders yet",
+        "Create your first rental order from the New Order button in the header."
+      ]
+    },
+    "orders-360": {
+      "url": "https://jayjalaram.dpdns.org/?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2#/orders",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "docScrollWidth": 455,
+      "pageOverflows": true,
+      "sidebar": {
+        "x": 0,
+        "right": 64,
+        "width": 64,
+        "transform": "none",
+        "position": "fixed",
+        "overflowX": "visible",
+        "scrollWidth": 63,
+        "clientWidth": 63,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "sidebarNavFirstLink": {
+        "x": 16,
+        "width": 31,
+        "text": "Dashboard"
+      },
+      "main": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 455,
+        "clientWidth": 360,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "header": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "sticky",
+        "overflowX": "visible",
+        "scrollWidth": 455,
+        "clientWidth": 360,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerRight": {
+        "x": 156,
+        "right": 455,
+        "width": 299,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 299,
+        "clientWidth": 299,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerDate": {
+        "x": 197,
+        "right": 245,
+        "width": 48,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 48,
+        "clientWidth": 48,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfo": {
+        "x": 341,
+        "right": 407,
+        "width": 67,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 67,
+        "clientWidth": 67,
+        "display": "flex",
+        "whiteSpace": "normal"
+      },
+      "headerUserInfoVisibleWidth": 67,
+      "workspaceContent": {
+        "x": 0,
+        "right": 360,
+        "width": 360,
+        "transform": "none",
+        "position": "static",
+        "overflowX": "visible",
+        "scrollWidth": 360,
+        "clientWidth": 360,
+        "display": "block",
+        "whiteSpace": "normal"
+      },
+      "contentUnderSidebarPx": 64,
+      "titleOverlappedPx": 40,
+      "title": "Order Tracking",
+      "tableScrollLeft": null,
+      "tableScrollWidth": null,
+      "tableClientWidth": null,
+      "kpiCols": null,
+      "fontFamilyBody": "\"Times New Roman\"",
+      "fontStatus": "loaded",
+      "heading": "Order Tracking",
+      "emptyStates": [
+        "No orders yet",
+        "Create your first rental order from the New Order button in the header."
+      ]
+    }
+  },
+  "login": {
+    "title": "Sign In",
+    "url": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2",
+    "fonts": "loaded"
+  },
+  "afterLogin": {
+    "url": "https://jayjalaram.dpdns.org/",
+    "title": "Jay Jalaram Rentals"
+  },
+  "menuButton": {
+    "visible": true,
+    "count": 1
+  },
+  "scrimVisible": true
+}

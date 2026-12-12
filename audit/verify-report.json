@@ -1,0 +1,520 @@
+{
+  "consoleErrors": [
+    {
+      "phase": "login-page",
+      "url": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2",
+      "text": "Access to font at 'https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2' from origin 'https://jayjalaram.dpdns.org' has been blocked by CORS policy: Request header field x-vercel-protection-bypass is not allowed by Access-Control-Allow-Headers in preflight response.",
+      "location": {
+        "url": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "phase": "login-page",
+      "url": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "location": {
+        "url": "https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "phase": "login-page",
+      "url": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2",
+      "text": "Access to font at 'https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeA.woff2' from origin 'https://jayjalaram.dpdns.org' has been blocked by CORS policy: Request header field x-vercel-protection-bypass is not allowed by Access-Control-Allow-Headers in preflight response.",
+      "location": {
+        "url": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    },
+    {
+      "phase": "login-page",
+      "url": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "location": {
+        "url": "https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeA.woff2",
+        "line": 0,
+        "column": 0,
+        "lineNumber": 0,
+        "columnNumber": 0
+      }
+    }
+  ],
+  "pageErrors": [],
+  "httpErrors": [],
+  "requestFailures": [
+    {
+      "phase": "login-page",
+      "url": "https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2",
+      "method": "GET",
+      "failure": "net::ERR_FAILED"
+    },
+    {
+      "phase": "login-page",
+      "url": "https://fonts.gstatic.com/s/fraunces/v40/6NU78FyLNQOQZAnv9bYEvDiIdE9Ea92uemAk_WBq8U_9v0c2Wa0KxC9TeA.woff2",
+      "method": "GET",
+      "failure": "net::ERR_FAILED"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Login page loads",
+      "pass": false,
+      "detail": "title=\"Sign In\" url=https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2"
+    },
+    {
+      "name": "Login succeeds into authenticated app",
+      "pass": true,
+      "detail": "finalUrl=https://jayjalaram.dpdns.org/"
+    },
+    {
+      "name": "Inventory table headers present",
+      "pass": true,
+      "detail": "headers=[\"Item Code\",\"Item Name\",\"Dish Qty\",\"Bowl Qty\",\"Avail. Dishes\",\"Avail. Bowls\",\"Stock Health\",\"Combined Rate / Pc (₹)\",\"Dish Missing Rate (₹)\",\"Bowl Missing Rate (₹)\",\"Actions\"] missing=[]"
+    },
+    {
+      "name": "SET-01 Golden Set row renders",
+      "pass": true,
+      "detail": "[\"SET-01\",\"Golden Set\",\"1200\",\"2400\",\"1200\",\"2400\",\"OK\",\"₹10\",\"₹100\",\"₹20\",\"\"]"
+    },
+    {
+      "name": "SET-02 Black Set row renders",
+      "pass": true,
+      "detail": "[\"SET-02\",\"Black Set\",\"1200\",\"2400\",\"1200\",\"2400\",\"OK\",\"₹10\",\"₹100\",\"₹20\",\"\"]"
+    },
+    {
+      "name": "KPI Total Item Codes = 2",
+      "pass": false,
+      "detail": "kpiCards=[{\"value\":\"2400\",\"label\":\"Total Dishes\"},{\"value\":\"4800\",\"label\":\"Total Bowls\"},{\"value\":\"2400\",\"label\":\"Available Dishes\"},{\"value\":\"4800\",\"label\":\"Available Bowls\"}] subtitle=\"2 SKUs · 2400 dishes / 4800 bowls · 0 low-stock alerts\""
+    },
+    {
+      "name": "KPI Total Dishes = 2400",
+      "pass": true,
+      "detail": "Total Dishes card=\"2400\" subtitleMatch=[\"2 SKUs · 2400 dishes / 4800 bowls\",\"2\",\"2400\",\"4800\"]"
+    },
+    {
+      "name": "KPI Total Bowls = 4800",
+      "pass": true,
+      "detail": "Total Bowls card=\"4800\" subtitleMatch=[\"2 SKUs · 2400 dishes / 4800 bowls\",\"2\",\"2400\",\"4800\"]"
+    },
+    {
+      "name": "Add item dialog opens with expected fields",
+      "pass": true,
+      "detail": "title=\"Add Inventory Item\" labels=[\"Item Code *\",\"Item Name *\",\"Dish Quantity\",\"Bowl Quantity\",\"Combined Rate / Pc (₹)\",\"Dish Missing Rate (₹/pc)\",\"Bowl Missing Rate (₹/pc)\"] missing=[]"
+    },
+    {
+      "name": "Add item required-field validation triggers",
+      "pass": true,
+      "detail": "errors=[\"Item code is required\",\"Item name is required\",\"Enter valid dish/bowl quantities (at least 1 total)\",\"Enter a valid combined rate\",\"Enter a valid dish missing rate\",\"Enter a valid bowl missing rate\"] writes=[] dialogStillOpen=true"
+    },
+    {
+      "name": "Add item validation made no write request",
+      "pass": true,
+      "detail": "[]"
+    },
+    {
+      "name": "Add item dialog cancels without saving",
+      "pass": true,
+      "detail": "rowsStill=2"
+    },
+    {
+      "name": "Edit SET-01 dialog opens prefilled",
+      "pass": true,
+      "detail": "{\"title\":\"Edit Inventory Item\",\"values\":{\"iCode\":\"SET-01\",\"iName\":\"Golden Set\",\"iDishQty\":\"1200\",\"iBowlQty\":\"2400\",\"iPrice\":\"10\",\"iDishMissing\":\"100\",\"iBowlMissing\":\"20\"}}"
+    },
+    {
+      "name": "Edit dialog cancels without saving",
+      "pass": true,
+      "detail": "dialog closed"
+    },
+    {
+      "name": "Delete SET-01 confirmation appears",
+      "pass": true,
+      "detail": "{\"title\":\"Delete Golden Set?\",\"body\":\"SET-01 (Golden Set) will be permanently removed from the godown ledger. This cannot be undone.\",\"buttons\":[\"Close dialog\",\"Cancel\",\"Delete item\"]}"
+    },
+    {
+      "name": "Delete canceled — SET-01 preserved",
+      "pass": true,
+      "detail": "rows=2 set01Rows=1"
+    },
+    {
+      "name": "Mobile page has no page-level horizontal overflow",
+      "pass": false,
+      "detail": "{\"docScrollWidth\":472,\"vw\":360,\"tableContainer\":{\"overflowX\":\"auto\",\"scrollWidth\":1272,\"clientWidth\":310,\"fontSize\":\"14px\"},\"tableWrapper\":{\"overflowX\":\"visible\",\"scrollWidth\":1272,\"clientWidth\":310,\"fontSize\":\"14px\"}}"
+    },
+    {
+      "name": "Dashboard renders",
+      "pass": false,
+      "detail": "{\"heading\":\"Executive Dashboard\",\"emptyStates\":[\"No revenue recorded yet — create an order to start the trend.\",\"Nothing rented yet.\",\"No active orders\",\"Every rental has been returned and settled. Create a new order to see it here.\"]}"
+    },
+    {
+      "name": "Orders renders with empty state",
+      "pass": false,
+      "detail": "{\"heading\":\"Order Tracking\",\"emptyStates\":[\"No orders yet\",\"Create your first rental order from the New Order button in the header.\"],\"tableRows\":0}"
+    }
+  ],
+  "notes": [
+    "phase: login-page",
+    "phase: login-submit",
+    "phase: inventory",
+    "phase: add-item-dialog",
+    "phase: edit-dialog",
+    "phase: delete-dialog",
+    "phase: mobile-inventory",
+    "phase: dashboard",
+    "phase: orders"
+  ],
+  "evidence": {
+    "loginUrl": "https://jayjalaram.dpdns.org/login?x-vercel-protection-bypass=gMGYdlmlHV5cc6xpnrA2veNwbHbWhMw2",
+    "afterLoginUrl": "https://jayjalaram.dpdns.org/",
+    "inventoryUrl": "https://jayjalaram.dpdns.org/#/inventory",
+    "inventory": {
+      "url": "https://jayjalaram.dpdns.org/#/inventory",
+      "heading": "Inventory",
+      "subtitle": "2 SKUs · 2400 dishes / 4800 bowls · 0 low-stock alerts",
+      "kpis": [
+        {
+          "value": "2400",
+          "label": "Total Dishes"
+        },
+        {
+          "value": "4800",
+          "label": "Total Bowls"
+        },
+        {
+          "value": "2400",
+          "label": "Available Dishes"
+        },
+        {
+          "value": "4800",
+          "label": "Available Bowls"
+        }
+      ],
+      "headers": [
+        "Item Code",
+        "Item Name",
+        "Dish Qty",
+        "Bowl Qty",
+        "Avail. Dishes",
+        "Avail. Bowls",
+        "Stock Health",
+        "Combined Rate / Pc (₹)",
+        "Dish Missing Rate (₹)",
+        "Bowl Missing Rate (₹)",
+        "Actions"
+      ],
+      "rows": [
+        [
+          "SET-01",
+          "Golden Set",
+          "1200",
+          "2400",
+          "1200",
+          "2400",
+          "OK",
+          "₹10",
+          "₹100",
+          "₹20",
+          ""
+        ],
+        [
+          "SET-02",
+          "Black Set",
+          "1200",
+          "2400",
+          "1200",
+          "2400",
+          "OK",
+          "₹10",
+          "₹100",
+          "₹20",
+          ""
+        ]
+      ],
+      "bodyHasTotalItemCodes": false,
+      "emptyState": null
+    },
+    "inventoryChecks": {
+      "missingHeaders": [],
+      "set01": [
+        "SET-01",
+        "Golden Set",
+        "1200",
+        "2400",
+        "1200",
+        "2400",
+        "OK",
+        "₹10",
+        "₹100",
+        "₹20",
+        ""
+      ],
+      "set02": [
+        "SET-02",
+        "Black Set",
+        "1200",
+        "2400",
+        "1200",
+        "2400",
+        "OK",
+        "₹10",
+        "₹100",
+        "₹20",
+        ""
+      ],
+      "kpiMap": {
+        "Total Dishes": "2400",
+        "Total Bowls": "4800",
+        "Available Dishes": "2400",
+        "Available Bowls": "4800"
+      }
+    },
+    "addInfo": {
+      "title": "Add Inventory Item",
+      "labels": [
+        "Item Code *",
+        "Item Name *",
+        "Dish Quantity",
+        "Bowl Quantity",
+        "Combined Rate / Pc (₹)",
+        "Dish Missing Rate (₹/pc)",
+        "Bowl Missing Rate (₹/pc)"
+      ],
+      "inputs": [
+        {
+          "id": "iCode",
+          "type": "text",
+          "value": "",
+          "placeholder": "DSH-01"
+        },
+        {
+          "id": "iName",
+          "type": "text",
+          "value": "",
+          "placeholder": "Full Steel Thali Set"
+        },
+        {
+          "id": "iDishQty",
+          "type": "number",
+          "value": "",
+          "placeholder": ""
+        },
+        {
+          "id": "iBowlQty",
+          "type": "number",
+          "value": "",
+          "placeholder": ""
+        },
+        {
+          "id": "iPrice",
+          "type": "number",
+          "value": "",
+          "placeholder": ""
+        },
+        {
+          "id": "iDishMissing",
+          "type": "number",
+          "value": "",
+          "placeholder": ""
+        },
+        {
+          "id": "iBowlMissing",
+          "type": "number",
+          "value": "",
+          "placeholder": ""
+        }
+      ],
+      "buttons": [
+        "Close dialog",
+        "Cancel",
+        "Add Item"
+      ]
+    },
+    "addShot": "C:\\Jay Jalaram Dashboard\\audit\\inventory-add-item-dialog-1280.png",
+    "validationErrors": [
+      "Item code is required",
+      "Item name is required",
+      "Enter valid dish/bowl quantities (at least 1 total)",
+      "Enter a valid combined rate",
+      "Enter a valid dish missing rate",
+      "Enter a valid bowl missing rate"
+    ],
+    "validationShot": "C:\\Jay Jalaram Dashboard\\audit\\inventory-add-item-validation-1280.png",
+    "editInfo": {
+      "title": "Edit Inventory Item",
+      "values": {
+        "iCode": "SET-01",
+        "iName": "Golden Set",
+        "iDishQty": "1200",
+        "iBowlQty": "2400",
+        "iPrice": "10",
+        "iDishMissing": "100",
+        "iBowlMissing": "20"
+      }
+    },
+    "editShot": "C:\\Jay Jalaram Dashboard\\audit\\inventory-edit-set01-dialog-1280.png",
+    "delInfo": {
+      "title": "Delete Golden Set?",
+      "body": "SET-01 (Golden Set) will be permanently removed from the godown ledger. This cannot be undone.",
+      "buttons": [
+        "Close dialog",
+        "Cancel",
+        "Delete item"
+      ]
+    },
+    "deleteShot": "C:\\Jay Jalaram Dashboard\\audit\\inventory-delete-set01-confirm-1280.png",
+    "mobile": {
+      "url": "https://jayjalaram.dpdns.org/#/inventory",
+      "viewportWidth": 360,
+      "docScrollWidth": 472,
+      "bodyScrollWidth": 472,
+      "pageOverflows": true,
+      "tableContainer": {
+        "overflowX": "auto",
+        "scrollWidth": 1272,
+        "clientWidth": 310,
+        "fontSize": "14px"
+      },
+      "tableWrapper": {
+        "overflowX": "visible",
+        "scrollWidth": 1272,
+        "clientWidth": 310,
+        "fontSize": "14px"
+      },
+      "overflowCount": 47,
+      "overflowSample": [
+        {
+          "tag": "TABLE",
+          "cls": "table",
+          "right": 999,
+          "width": 1272
+        },
+        {
+          "tag": "THEAD",
+          "cls": "",
+          "right": 999,
+          "width": 1272
+        },
+        {
+          "tag": "TR",
+          "cls": "",
+          "right": 999,
+          "width": 1272
+        },
+        {
+          "tag": "TH",
+          "cls": "",
+          "right": 418,
+          "width": 109
+        },
+        {
+          "tag": "TH",
+          "cls": "text-right",
+          "right": 589,
+          "width": 171
+        },
+        {
+          "tag": "TH",
+          "cls": "text-right",
+          "right": 750,
+          "width": 161
+        },
+        {
+          "tag": "TH",
+          "cls": "text-right",
+          "right": 913,
+          "width": 164
+        },
+        {
+          "tag": "TH",
+          "cls": "text-center",
+          "right": 999,
+          "width": 86
+        },
+        {
+          "tag": "TBODY",
+          "cls": "",
+          "right": 999,
+          "width": 1272
+        },
+        {
+          "tag": "TR",
+          "cls": "",
+          "right": 999,
+          "width": 1272
+        },
+        {
+          "tag": "TD",
+          "cls": "",
+          "right": 418,
+          "width": 109
+        },
+        {
+          "tag": "TD",
+          "cls": "text-right tabular-nums",
+          "right": 589,
+          "width": 171
+        }
+      ],
+      "titleFontSize": "24px",
+      "cellFontSize": "14px",
+      "bodyFontSize": "14px",
+      "kpiCols": "312px",
+      "headers": [
+        "Item Code",
+        "Item Name",
+        "Dish Qty",
+        "Bowl Qty",
+        "Avail. Dishes",
+        "Avail. Bowls",
+        "Stock Health",
+        "Combined Rate / Pc (₹)",
+        "Dish Missing Rate (₹)",
+        "Bowl Missing Rate (₹)",
+        "Actions"
+      ]
+    },
+    "mobileShot": "C:\\Jay Jalaram Dashboard\\audit\\inventory-mobile-360.png",
+    "dash": {
+      "url": "https://jayjalaram.dpdns.org/#/dashboard",
+      "heading": "Executive Dashboard",
+      "bodySnippet": "JJ Jay Jalaram RENTALS MAIN MENU Dashboard Orders Customers Inventory Collapse Refresh Data Home / Dashboard LIVE Sat, 12 Dec, 2026 New Order JJ Jay Jalaram Admin PRINCIPAL MANAGER Executive Dashboard Jay Jalaram Rentals — dish & bowl inventory overview · Saturday, 12 December 2026 Total Revenue ₹0 Base rentals + missing/damage recovery Active Orders Out 0 Currently with customers Pending Balance Dues ₹0 Awaiting settlement Dishes Out vs. Available 0 / 7200 All stock levels healthy Bowls Out vs. Available 0 / 7200 All stock levels healthy Analytics Revenue & Orders Trend Base Rentals Missing/Damage Recovery No revenue recorded yet — create an order to start the trend. Top Rented Dishes & Bowls Nothing rented yet. Live Active Orders View all orders No active orders Every rental has been returned and settled. Create a new order to see it here.",
+      "emptyStates": [
+        "No revenue recorded yet — create an order to start the trend.",
+        "Nothing rented yet.",
+        "No active orders",
+        "Every rental has been returned and settled. Create a new order to see it here."
+      ],
+      "kpis": [
+        "Total Revenue₹0Base rentals + missing/damage recovery",
+        "Active Orders Out0Currently with customers",
+        "Pending Balance Dues₹0Awaiting settlement",
+        "Dishes Out vs. Available0 / 7200All stock levels healthy",
+        "Bowls Out vs. Available0 / 7200All stock levels healthy"
+      ]
+    },
+    "dashShot": "C:\\Jay Jalaram Dashboard\\audit\\dashboard-1280.png",
+    "orders": {
+      "url": "https://jayjalaram.dpdns.org/#/orders",
+      "heading": "Order Tracking",
+      "bodySnippet": "JJ Jay Jalaram RENTALS MAIN MENU Dashboard Orders Customers Inventory Collapse Refresh Data Home / Orders LIVE Sat, 12 Dec, 2026 New Order JJ Jay Jalaram Admin PRINCIPAL MANAGER Order Tracking 0 total orders · track dispatches, inspect returns, settle balances All 0 Out 0 Overdue 0 Return Inspection 0 Returned (Unpaid) 0 Settled 0 No orders yet Create your first rental order from the New Order button in the header.",
+      "emptyStates": [
+        "No orders yet",
+        "Create your first rental order from the New Order button in the header."
+      ],
+      "tableRows": 0
+    },
+    "ordersShot": "C:\\Jay Jalaram Dashboard\\audit\\orders-1280.png",
+    "desktopShot": "C:\\Jay Jalaram Dashboard\\audit\\inventory-desktop-1280.png"
+  },
+  "runAt": "2026-12-12T14:38:40.448Z"
+}
