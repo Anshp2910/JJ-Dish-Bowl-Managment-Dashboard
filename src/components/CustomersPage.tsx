@@ -234,7 +234,6 @@ export default function CustomersPage() {
             if (result.ok) {
               toast.success('Customer deleted', `${target.name} was removed.`);
             } else {
-              // TypeScript needs explicit type guard for discriminated union
               const errorResult = result as { ok: false; error: string };
               toast.error('Cannot delete customer', errorResult.error);
             }
@@ -282,7 +281,6 @@ function CustomerModal({
       );
       onClose();
     } else {
-      // TypeScript needs explicit type guard for discriminated union
       const errorResult = result as { ok: false; error: string };
       setErrors({ form: errorResult.error });
     }
@@ -298,7 +296,7 @@ function CustomerModal({
             Cancel
           </button>
           <button type="button" className="btn btn-primary" onClick={handleSubmit} disabled={saving}>
-            {saving ? 'Saving…' : customer ? 'Save Changes' : 'Add Customer'}
+            {saving ? 'Saving...' : customer ? 'Save Changes' : 'Add Customer'}
           </button>
         </>
       }
@@ -429,10 +427,10 @@ function CustomerDrawer({
                     </div>
                     {order.items.slice(0, 3).map((item) => (
                       <div key={item.inventoryId} className="history-item-row">
-                        {item.inventoryCode}: {item.rentedQty} pcs
-                        {item.missingQty > 0 && (
+                        {item.inventoryCode}: {item.rentedDishQty} dishes, {item.rentedBowlQty} bowls
+                        {(item.missingDishQty > 0 || item.missingBowlQty > 0) && (
                           <span className="badge badge-kumkum" style={{ marginLeft: 4, fontSize: 9, padding: '1px 4px' }}>
-                            {item.missingQty} missing
+                            {item.missingDishQty}D, {item.missingBowlQty}B missing
                           </span>
                         )}
                       </div>
@@ -485,7 +483,7 @@ function CustomerDrawer({
                         <strong>{entry.itemCode}</strong> — {entry.itemName}
                       </div>
                       <div className="history-item-row">
-                        Missing: <strong>{entry.missingQty} pcs</strong> × {formatCurrency(entry.missingChargeRate)} ={' '}
+                        Missing: <strong>{entry.missingDishQty} dishes, {entry.missingBowlQty} bowls</strong> × Dish: {formatCurrency(entry.dishMissingRate)}, Bowl: {formatCurrency(entry.bowlMissingRate)} = {' '}
                         <strong>{formatCurrency(entry.totalLossAmount)}</strong>
                       </div>
                     </div>

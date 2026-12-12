@@ -12,6 +12,7 @@ import {
   TriangleAlert,
   Package,
   Search,
+  Utensils,
 } from 'lucide-react';
 import { formatCurrency } from '../lib/utils';
 import {
@@ -31,7 +32,7 @@ export default function InventoryPage() {
   const summaries = useStoreData(getInventorySummaries);
   const toast = useToast();
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<InventoryItem | 'new' | null>(null);
+  const [editing, setEditing] = useState<InventorySummary | 'new' | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<InventorySummary | null>(null);
 
   const filtered = useMemo(() => {
@@ -41,6 +42,10 @@ export default function InventoryPage() {
   }, [summaries, search]);
 
   const lowStockCount = summaries.filter((i) => i.lowStock).length;
+  const totalDishes = summaries.reduce((sum, i) => sum + i.totalDishQty, 0);
+  const totalBowls = summaries.reduce((sum, i) => sum + i.totalBowlQty, 0);
+  const availableDishes = summaries.reduce((sum, i) => sum + i.dishQty, 0);
+  const availableBowls = summaries.reduce((sum, i) => sum + i.bowlQty, 0);
 
   return (
     <div className="workspace-content">
@@ -48,13 +53,44 @@ export default function InventoryPage() {
         <div>
           <h1 className="page-title">Inventory</h1>
           <p className="page-subtitle">
-            {summaries.length} dish & bowl SKUs · {lowStockCount} low-stock alert{lowStockCount === 1 ? '' : 's'}
+            {summaries.length} SKUs · {totalDishes} dishes / {totalBowls} bowls · {lowStockCount} low-stock alert{lowStockCount === 1 ? '' : 's'}
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
           <Plus size={14} />
           Add Item
         </button>
+      </div>
+
+      <div className="kpi-grid mb-4">
+        <div className="kpi-card">
+          <Utensils size={20} className="kpi-icon" />
+          <div>
+            <div className="kpi-value tabular-nums">{totalDishes}</div>
+            <div className="kpi-label">Total Dishes</div>
+          </div>
+        </div>
+        <div className="kpi-card">
+          <Package size={20} className="kpi-icon" style={{ color: 'var(--brand-secondary)' }} />
+          <div>
+            <div className="kpi-value tabular-nums">{totalBowls}</div>
+            <div className="kpi-label">Total Bowls</div>
+          </div>
+        </div>
+        <div className="kpi-card">
+          <Package size={20} className="kpi-icon" style={{ color: 'var(--brand-primary)' }} />
+          <div>
+            <div className="kpi-value tabular-nums">{availableDishes}</div>
+            <div className="kpi-label">Available Dishes</div>
+          </div>
+        </div>
+        <div className="kpi-card">
+          <Package size={20} className="kpi-icon" style={{ color: 'var(--brand-secondary)' }} />
+          <div>
+            <div className="kpi-value tabular-nums">{availableBowls}</div>
+            <div className="kpi-label">Available Bowls</div>
+          </div>
+        </div>
       </div>
 
       <div className="search-bar mb-4">
@@ -85,12 +121,14 @@ export default function InventoryPage() {
                 <tr>
                   <th>Item Code</th>
                   <th>Item Name</th>
-                  <th className="text-right">Total Qty</th>
-                  <th className="text-right">Out on Rent</th>
-                  <th className="text-right">Available Qty</th>
+                  <th className="text-right">Dish Qty</th>
+                  <th className="text-right">Bowl Qty</th>
+                  <th className="text-right">Avail. Dishes</th>
+                  <th className="text-right">Avail. Bowls</th>
                   <th>Stock Health</th>
-                  <th className="text-right">Rented Price (₹/day)</th>
-                  <th className="text-right">Missing Charge (₹/pc)</th>
+                  <th className="text-right">Combined Rate / Pc (₹)</th>
+                  <th className="text-right">Dish Missing Rate (₹)</th>
+                  <th className="text-right">Bowl Missing Rate (₹)</th>
                   <th className="text-center">Actions</th>
                 </tr>
               </thead>
@@ -103,10 +141,13 @@ export default function InventoryPage() {
                     <td>
                       <span className="inventory-item-name">{item.name}</span>
                     </td>
-                    <td className="text-right tabular-nums">{item.totalQty}</td>
-                    <td className="text-right tabular-nums">{item.outOnRent}</td>
+                    <td className="text-right tabular-nums">{item.totalDishQty}</td>
+                    <td className="text-right tabular-nums">{item.totalBowlQty}</td>
                     <td className="text-right tabular-nums">
-                      <span style={{ fontWeight: 600 }}>{item.availableQty}</span>
+                      <span style={{ fontWeight: 600 }}>{item.dishQty}</span>
+                    </td>
+                    <td className="text-right tabular-nums">
+                      <span style={{ fontWeight: 600 }}>{item.bowlQty}</span>
                     </td>
                     <td>
                       {item.lowStock ? (
@@ -121,11 +162,16 @@ export default function InventoryPage() {
                       )}
                     </td>
                     <td className="text-right tabular-nums">
-                      <span style={{ fontWeight: 600 }}>{formatCurrency(item.rentedPrice)}</span>
+                      <span style={{ fontWeight: 600 }}>{formatCurrency(item.combinedRatePerPc)}</span>
+                    </td>
+                    <td className="text-right tabular-nums">
+                      <span style={{ fontWeight: 600, color: 'var(--brand-primary)' }}>
+                        {formatCurrency(item.dishMissingRate)}
+                      </span>
                     </td>
                     <td className="text-right tabular-nums">
                       <span style={{ fontWeight: 600, color: 'var(--brand-secondary)' }}>
-                        {formatCurrency(item.missingCharge)}
+                        {formatCurrency(item.bowlMissingRate)}
                       </span>
                     </td>
                     <td className="text-center">
@@ -134,8 +180,7 @@ export default function InventoryPage() {
                           type="button"
                           className="btn btn-ghost btn-sm btn-icon"
                           onClick={() => {
-                            const raw = getInventoryItem(item.id);
-                            if (raw) setEditing(raw);
+                            setEditing(item);
                           }}
                           title="Edit item"
                           aria-label={`Edit ${item.name}`}
@@ -174,8 +219,8 @@ export default function InventoryPage() {
           title={`Delete ${deleteTarget.name}?`}
           confirmLabel="Delete item"
           message={
-            deleteTarget.outOnRent > 0
-              ? `${deleteTarget.outOnRent} pcs of ${deleteTarget.code} are currently out on rental orders. Items out on active orders cannot be deleted.`
+            (deleteTarget.dishOutOnRent || 0) + (deleteTarget.bowlOutOnRent || 0) > 0
+              ? `${(deleteTarget.dishOutOnRent || 0) + (deleteTarget.bowlOutOnRent || 0)} pcs of ${deleteTarget.code} are currently out on rental orders. Items out on active orders cannot be deleted.`
               : `${deleteTarget.code} (${deleteTarget.name}) will be permanently removed from the godown ledger. This cannot be undone.`
           }
           onCancel={() => setDeleteTarget(null)}
@@ -203,19 +248,22 @@ function InventoryModal({
   item,
   onClose,
 }: {
-  item?: InventoryItem;
+  item?: InventorySummary;
   onClose: () => void;
 }) {
   const toast = useToast();
   const [code, setCode] = useState(item?.code || '');
   const [name, setName] = useState(item?.name || '');
-  const [totalQty, setTotalQty] = useState(item ? String(item.totalQty) : '');
-  const [rentedPrice, setRentedPrice] = useState(item ? String(item.rentedPrice) : '');
-  const [missingCharge, setMissingCharge] = useState(item ? String(item.missingCharge) : '');
+  const [dishQty, setDishQty] = useState(item ? String(item.dishQty) : '');
+  const [bowlQty, setBowlQty] = useState(item ? String(item.bowlQty) : '');
+  const [combinedRatePerPc, setCombinedRatePerPc] = useState(item ? String(item.combinedRatePerPc) : '');
+  const [dishMissingRate, setDishMissingRate] = useState(item ? String(item.dishMissingRate) : '');
+  const [bowlMissingRate, setBowlMissingRate] = useState(item ? String(item.bowlMissingRate) : '');
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const outOnRent = item ? item.totalQty - item.availableQty : 0;
+  const outOnRentDish = item ? item.dishOutOnRent : 0;
+  const outOnRentBowl = item ? item.bowlOutOnRent : 0;
 
   const handleSubmit = async () => {
     const next: Record<string, string> = {};
@@ -224,14 +272,24 @@ function InventoryModal({
       next.code = 'Use format like DSH-01 or BWL-04';
     }
     if (!name.trim()) next.name = 'Item name is required';
-    const qty = Number(totalQty);
-    if (!totalQty.trim() || !Number.isInteger(qty) || qty < 1) next.totalQty = 'Enter a valid quantity';
-    else if (qty < outOnRent) next.totalQty = `Cannot be below ${outOnRent} pcs out on rent`;
-    const price = Number(rentedPrice);
-    if (!rentedPrice.trim() || !Number.isFinite(price) || price < 1) next.rentedPrice = 'Enter a valid price';
-    const missing = Number(missingCharge);
-    if (!missingCharge.trim() || !Number.isFinite(missing) || missing < 1) {
-      next.missingCharge = 'Enter a valid charge';
+    const dishQtyNum = Number(dishQty);
+    const bowlQtyNum = Number(bowlQty);
+    if ((!dishQty.trim() && !bowlQty.trim()) || (!Number.isInteger(dishQtyNum) && !Number.isInteger(bowlQtyNum)) || (dishQtyNum < 0) || (bowlQtyNum < 0) || (dishQtyNum + bowlQtyNum < 1)) {
+      next.dishQty = 'Enter valid dish/bowl quantities (at least 1 total)';
+    } else if (dishQtyNum < outOnRentDish) {
+      next.dishQty = `Cannot be below ${outOnRentDish} dishes out on rent`;
+    } else if (bowlQtyNum < outOnRentBowl) {
+      next.bowlQty = `Cannot be below ${outOnRentBowl} bowls out on rent`;
+    }
+    const price = Number(combinedRatePerPc);
+    if (!combinedRatePerPc.trim() || !Number.isFinite(price) || price < 0) next.combinedRatePerPc = 'Enter a valid combined rate';
+    const dishMissing = Number(dishMissingRate);
+    if (!dishMissingRate.trim() || !Number.isFinite(dishMissing) || dishMissing < 0) {
+      next.dishMissingRate = 'Enter a valid dish missing rate';
+    }
+    const bowlMissing = Number(bowlMissingRate);
+    if (!bowlMissingRate.trim() || !Number.isFinite(bowlMissing) || bowlMissing < 0) {
+      next.bowlMissingRate = 'Enter a valid bowl missing rate';
     }
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -240,9 +298,11 @@ function InventoryModal({
     const payload = {
       code,
       name,
-      totalQty: qty,
-      rentedPrice: price,
-      missingCharge: missing,
+      dishQty: dishQtyNum,
+      bowlQty: bowlQtyNum,
+      combinedRatePerPc: price,
+      dishMissingRate: dishMissing,
+      bowlMissingRate: bowlMissing,
     };
     const result = item ? await updateInventory(item.id, payload) : await addInventory(payload);
     setSaving(false);
@@ -251,7 +311,6 @@ function InventoryModal({
       toast.success(item ? `${result.data.name} updated` : `${result.data.name} added to inventory`);
       onClose();
     } else {
-      // TypeScript needs explicit type guard for discriminated union
       const errorResult = result as { ok: false; error: string };
       setErrors({ form: errorResult.error });
     }
@@ -305,47 +364,83 @@ function InventoryModal({
 
       <div className="three-col-grid">
         <div className="form-group">
-          <label className="form-label" htmlFor="iTotal">Total Quantity</label>
+          <label className="form-label" htmlFor="iDishQty">Dish Quantity</label>
           <input
-            id="iTotal"
+            id="iDishQty"
             type="number"
-            className={`form-input ${errors.totalQty ? 'error' : ''}`}
-            value={totalQty}
-            onChange={(e) => setTotalQty(e.target.value)}
-            min={1}
+            className={`form-input ${errors.dishQty ? 'error' : ''}`}
+            value={dishQty}
+            onChange={(e) => setDishQty(e.target.value)}
+            min={0}
             inputMode="numeric"
           />
-          {errors.totalQty ? (
-            <span className="form-error">{errors.totalQty}</span>
+          {errors.dishQty ? (
+            <span className="form-error">{errors.dishQty}</span>
           ) : (
-            item && <span className="form-hint">{outOnRent} pcs out on rent</span>
+            item && <span className="form-hint">{outOnRentDish} dishes out on rent</span>
           )}
         </div>
         <div className="form-group">
-          <label className="form-label" htmlFor="iPrice">Rented Price (₹/day)</label>
+          <label className="form-label" htmlFor="iBowlQty">Bowl Quantity</label>
+          <input
+            id="iBowlQty"
+            type="number"
+            className={`form-input ${errors.bowlQty ? 'error' : ''}`}
+            value={bowlQty}
+            onChange={(e) => setBowlQty(e.target.value)}
+            min={0}
+            inputMode="numeric"
+          />
+          {errors.bowlQty ? (
+            <span className="form-error">{errors.bowlQty}</span>
+          ) : (
+            item && <span className="form-hint">{outOnRentBowl} bowls out on rent</span>
+          )}
+        </div>
+        <div className="form-group">
+          <label className="form-label" htmlFor="iPrice">Combined Rate / Pc (₹)</label>
           <input
             id="iPrice"
             type="number"
-            className={`form-input ${errors.rentedPrice ? 'error' : ''}`}
-            value={rentedPrice}
-            onChange={(e) => setRentedPrice(e.target.value)}
-            min={1}
+            className={`form-input ${errors.combinedRatePerPc ? 'error' : ''}`}
+            value={combinedRatePerPc}
+            onChange={(e) => setCombinedRatePerPc(e.target.value)}
+            min={0}
+            step="0.01"
             inputMode="numeric"
           />
-          {errors.rentedPrice && <span className="form-error">{errors.rentedPrice}</span>}
+          {errors.combinedRatePerPc && <span className="form-error">{errors.combinedRatePerPc}</span>}
+        </div>
+      </div>
+
+      <div className="three-col-grid">
+        <div className="form-group">
+          <label className="form-label" htmlFor="iDishMissing">Dish Missing Rate (₹/pc)</label>
+          <input
+            id="iDishMissing"
+            type="number"
+            className={`form-input ${errors.dishMissingRate ? 'error' : ''}`}
+            value={dishMissingRate}
+            onChange={(e) => setDishMissingRate(e.target.value)}
+            min={0}
+            step="0.01"
+            inputMode="numeric"
+          />
+          {errors.dishMissingRate && <span className="form-error">{errors.dishMissingRate}</span>}
         </div>
         <div className="form-group">
-          <label className="form-label" htmlFor="iMissing">Missing Charge (₹/pc)</label>
+          <label className="form-label" htmlFor="iBowlMissing">Bowl Missing Rate (₹/pc)</label>
           <input
-            id="iMissing"
+            id="iBowlMissing"
             type="number"
-            className={`form-input ${errors.missingCharge ? 'error' : ''}`}
-            value={missingCharge}
-            onChange={(e) => setMissingCharge(e.target.value)}
-            min={1}
+            className={`form-input ${errors.bowlMissingRate ? 'error' : ''}`}
+            value={bowlMissingRate}
+            onChange={(e) => setBowlMissingRate(e.target.value)}
+            min={0}
+            step="0.01"
             inputMode="numeric"
           />
-          {errors.missingCharge && <span className="form-error">{errors.missingCharge}</span>}
+          {errors.bowlMissingRate && <span className="form-error">{errors.bowlMissingRate}</span>}
         </div>
       </div>
 

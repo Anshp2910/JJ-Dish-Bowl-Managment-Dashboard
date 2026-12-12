@@ -44,7 +44,8 @@ interface NewOrderModalProps {
 
 interface DraftLine {
   inventoryId: string;
-  qty: number;
+  dishQty: number;
+  bowlQty: number;
 }
 
 export default function NewOrderModal({ onClose }: NewOrderModalProps) {
@@ -102,7 +103,8 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
     () =>
       lines.map((line) => {
         const item = inventory.find((i) => i.id === line.inventoryId)!;
-        return { line, item, rowTotal: line.qty * item.rentedPrice * days };
+        const totalQty = line.dishQty + line.bowlQty;
+        return { line, item, rowTotal: totalQty * item.combinedRatePerPc * days };
       }),
     [lines, inventory, days],
   );
@@ -114,9 +116,11 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
   const advanceAmount = parseCurrency(advance);
   const balanceDue = Math.max(0, totalRentalPrice - advanceAmount);
 
-  const qtyErrorFor = (item: InventorySummary, qty: number): string | null => {
-    if (!Number.isInteger(qty) || qty < 1) return 'Minimum 1 pc';
-    if (qty > item.availableQty) return `Only ${item.availableQty} pcs available`;
+  const qtyErrorFor = (item: InventorySummary, dishQty: number, bowlQty: number): string | null => {
+    if ((!Number.isInteger(dishQty) || dishQty < 0) && (!Number.isInteger(bowlQty) || bowlQty < 0)) return 'Enter valid quantities';
+    if (dishQty > item.dishQty) return `Only ${item.dishQty} dishes available`;
+    if (bowlQty > item.bowlQty) return `Only ${item.bowlQty} bowls available`;
+    if (dishQty === 0 && bowlQty === 0) return 'At least one dish or bowl required';
     return null;
   };
 
@@ -125,13 +129,17 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
     const exists = lines.some((l) => l.inventoryId === item.id);
     if (exists) {
       setLines(lines.filter((l) => l.inventoryId !== item.id));
-    } else if (item.availableQty > 0) {
-      setLines([...lines, { inventoryId: item.id, qty: 1 }]);
+    } else if (item.dishQty > 0 || item.bowlQty > 0) {
+      setLines([...lines, { inventoryId: item.id, dishQty: item.dishQty > 0 ? 1 : 0, bowlQty: item.dishQty === 0 && item.bowlQty > 0 ? 1 : 0 }]);
     }
   };
 
-  const setLineQty = (inventoryId: string, qty: number) => {
-    setLines(lines.map((l) => (l.inventoryId === inventoryId ? { ...l, qty } : l)));
+  const setLineDishQty = (inventoryId: string, dishQty: number) => {
+    setLines(lines.map((l) => (l.inventoryId === inventoryId ? { ...l, dishQty } : l)));
+  };
+
+  const setLineBowlQty = (inventoryId: string, bowlQty: number) => {
+    setLines(lines.map((l) => (l.inventoryId === inventoryId ? { ...l, bowlQty } : l)));
   };
 
   const handleSubmit = async () => {
@@ -155,8 +163,9 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
     if (lines.length === 0) next.items = 'Add at least one item';
     else {
       for (const l of lineDetails) {
-        if (qtyErrorFor(l.item, l.line.qty)) {
-          next.items = `Check quantities — ${l.item.code} exceeds available stock`;
+        const qtyErr = qtyErrorFor(l.item, l.line.dishQty, l.line.bowlQty);
+        if (qtyErr) {
+          next.items = `Check quantities — ${l.item.code} ${qtyErr}`;
           break;
         }
       }
@@ -188,7 +197,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
       customerAddress: deliveryAddress,
       orderDate,
       returnDate,
-      items: lines.map((l) => ({ inventoryId: l.inventoryId, rentedQty: l.qty })),
+      items: lines.map((l) => ({ inventoryId: l.inventoryId, rentedDishQty: l.dishQty, rentedBowlQty: l.bowlQty })),
       advancePaid: advanceAmount,
     });
     setSaving(false);
@@ -200,7 +209,6 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
       );
       onClose();
     } else {
-      // TypeScript needs explicit type guard for discriminated union
       const errorResult = result as { ok: false; error: string };
       setErrors({ form: errorResult.error });
     }
@@ -212,7 +220,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
     deliveryAddress.trim().length > 0 &&
     datesValid &&
     lines.length > 0 &&
-    lineDetails.every((l) => !qtyErrorFor(l.item, l.line.qty)) &&
+    lineDetails.every((l) => !qtyErrorFor(l.item, l.line.dishQty, l.line.bowlQty)) &&
     advanceAmount <= totalRentalPrice;
 
   return (
@@ -224,7 +232,7 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
         <>
           <div className="modal-footer-note">
             {lines.length > 0
-              ? `${lineDetails.reduce((sum, l) => sum + l.line.qty, 0)} pcs · ${lines.length} item type${lines.length > 1 ? 's' : ''} · ${days} day${days > 1 ? 's' : ''}`
+              ? `${lineDetails.reduce((sum, l) => sum + l.line.dishQty + l.line.bowlQty, 0)} pcs · ${lines.length} item type${lines.length > 1 ? 's' : ''} · ${days} day${days > 1 ? 's' : ''}`
               : 'No items selected yet'}
           </div>
           <div className="modal-footer-actions">
@@ -458,15 +466,17 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
       <div className="picker-header">
         <span>Item Code</span>
         <span>Item Name</span>
-        <span className="text-right">Available Stock</span>
-        <span className="text-right">Rent ₹/day</span>
-        <span className="text-right">Missing ₹/pc</span>
+        <span className="text-right">Avail. Dishes</span>
+        <span className="text-right">Avail. Bowls</span>
+        <span className="text-right">Rate ₹/day</span>
+        <span className="text-right">Dish Miss ₹</span>
+        <span className="text-right">Bowl Miss ₹</span>
         <span className="text-center">Add</span>
       </div>
       <div className="order-items-list">
         {availableInventory.map((item) => {
           const selected = lines.some((l) => l.inventoryId === item.id);
-          const outOfStock = item.availableQty === 0;
+          const outOfStock = item.dishQty === 0 && item.bowlQty === 0;
           return (
             <div
               key={item.id}
@@ -475,17 +485,23 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
               <span className="inventory-item-code">{item.code}</span>
               <div className="order-item-info">
                 <div className="order-item-name">{item.name}</div>
-                <div className="order-item-code">{item.code} · total {item.totalQty} pcs</div>
+                <div className="order-item-code">{item.code} · D:{item.dishQty} B:{item.bowlQty}</div>
               </div>
               <span
                 className="text-right tabular-nums order-item-stock"
-                style={outOfStock ? { color: 'var(--badge-kumkum)' } : undefined}
+                style={{ color: item.dishQty === 0 ? 'var(--badge-kumkum)' : undefined }}
               >
-                {outOfStock ? 'Out of stock' : `${item.availableQty} pcs`}
+                D: {item.dishQty}
               </span>
-              <span className="text-right tabular-nums order-item-price">{formatCurrency(item.rentedPrice)}</span>
+              <span className="text-right tabular-nums order-item-stock" style={{ color: item.bowlQty === 0 ? 'var(--badge-kumkum)' : undefined }}>
+                B: {item.bowlQty}
+              </span>
+              <span className="text-right tabular-nums order-item-price">{formatCurrency(item.combinedRatePerPc)}</span>
+              <span className="text-right tabular-nums order-item-price" style={{ color: 'var(--brand-primary)' }}>
+                D: {formatCurrency(item.dishMissingRate)}
+              </span>
               <span className="text-right tabular-nums order-item-price" style={{ color: 'var(--brand-secondary)' }}>
-                {formatCurrency(item.missingCharge)}
+                B: {formatCurrency(item.bowlMissingRate)}
               </span>
               <div className="text-center">
                 <button
@@ -518,43 +534,78 @@ export default function NewOrderModal({ onClose }: NewOrderModalProps) {
             <span className="text-caption">Rented Qty × ₹/day × {days} day{days > 1 ? 's' : ''}</span>
           </div>
           {lineDetails.map(({ line, item, rowTotal }) => {
-            const qtyError = qtyErrorFor(item, line.qty);
+            const qtyError = qtyErrorFor(item, line.dishQty, line.bowlQty);
             return (
               <div key={line.inventoryId} className={`selected-item-row ${qtyError ? 'has-error' : ''}`}>
                 <div className="selected-item-name">
                   <span className="inventory-item-code">{item.code}</span>
                   <span>{item.name}</span>
                 </div>
-                <div className="qty-stepper">
-                  <button
-                    type="button"
-                    className="qty-btn"
-                    onClick={() => setLineQty(line.inventoryId, Math.max(1, line.qty - 1))}
-                    aria-label="Decrease quantity"
-                  >
-                    <Minus size={13} />
-                  </button>
-                  <input
-                    type="number"
-                    className="qty-input tabular-nums"
-                    value={line.qty}
-                    min={1}
-                    max={item.availableQty}
-                    onChange={(e) => setLineQty(line.inventoryId, parseInt(e.target.value, 10) || 0)}
-                    aria-label={`Rented quantity for ${item.name}`}
-                  />
-                  <button
-                    type="button"
-                    className="qty-btn"
-                    onClick={() => setLineQty(line.inventoryId, Math.min(item.availableQty, line.qty + 1))}
-                    aria-label="Increase quantity"
-                  >
-                    <Plus size={13} />
-                  </button>
+                <div className="qty-stepper" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <label className="form-label" style={{ fontSize: '10px', fontWeight: 500 }}>Dishes</label>
+                    <div className="qty-stepper">
+                      <button
+                        type="button"
+                        className="qty-btn"
+                        onClick={() => setLines(lines.map((l) => l.inventoryId === line.inventoryId ? { ...l, dishQty: Math.max(0, l.dishQty - 1) } : l))}
+                        aria-label="Decrease dish quantity"
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <input
+                        type="number"
+                        className="qty-input tabular-nums"
+                        value={line.dishQty}
+                        min={0}
+                        max={item.dishQty}
+                        onChange={(e) => setLines(lines.map((l) => l.inventoryId === line.inventoryId ? { ...l, dishQty: parseInt(e.target.value, 10) || 0 } : l))}
+                        aria-label={`Dish quantity for ${item.name}`}
+                      />
+                      <button
+                        type="button"
+                        className="qty-btn"
+                        onClick={() => setLines(lines.map((l) => l.inventoryId === line.inventoryId ? { ...l, dishQty: Math.min(item.dishQty, l.dishQty + 1) } : l))}
+                        aria-label="Increase dish quantity"
+                      >
+                        <Plus size={13} />
+                      </button>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <label className="form-label" style={{ fontSize: '10px', fontWeight: 500 }}>Bowls</label>
+                    <div className="qty-stepper">
+                      <button
+                        type="button"
+                        className="qty-btn"
+                        onClick={() => setLines(lines.map((l) => l.inventoryId === line.inventoryId ? { ...l, bowlQty: Math.max(0, l.bowlQty - 1) } : l))}
+                        aria-label="Decrease bowl quantity"
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <input
+                        type="number"
+                        className="qty-input tabular-nums"
+                        value={line.bowlQty}
+                        min={0}
+                        max={item.bowlQty}
+                        onChange={(e) => setLines(lines.map((l) => l.inventoryId === line.inventoryId ? { ...l, bowlQty: parseInt(e.target.value, 10) || 0 } : l))}
+                        aria-label={`Bowl quantity for ${item.name}`}
+                      />
+                      <button
+                        type="button"
+                        className="qty-btn"
+                        onClick={() => setLines(lines.map((l) => l.inventoryId === line.inventoryId ? { ...l, bowlQty: Math.min(item.bowlQty, l.bowlQty + 1) } : l))}
+                        aria-label="Increase bowl quantity"
+                      >
+                        <Plus size={13} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 <span className="selected-item-rate tabular-nums">
-                  {formatCurrency(item.rentedPrice)}/day
-                  <span className="selected-item-sub">max {item.availableQty}</span>
+                  {formatCurrency(item.combinedRatePerPc)}/day
+                  <span className="selected-item-sub">max D:{item.dishQty} B:{item.bowlQty}</span>
                 </span>
                 <span className="selected-item-total tabular-nums">{formatCurrency(rowTotal)}</span>
                 <button

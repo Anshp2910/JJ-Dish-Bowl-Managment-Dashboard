@@ -1,19 +1,21 @@
 // ===========================
-// Core Data Types — Jay Jalaram Rentals
+// Core Data Types — Jay Jalaram Rentals (Dish & Bowl Inventory)
 // ===========================
 
 export interface InventoryItem {
   id: string;
   code: string;
   name: string;
-  /** Total pieces owned by the godown (never changes on rental movement). */
-  totalQty: number;
-  /** Pieces physically in the godown right now. */
-  availableQty: number;
-  /** Daily rent per piece, in ₹. */
-  rentedPrice: number;
-  /** Replacement penalty per missing/broken piece, in ₹. */
-  missingCharge: number;
+  /** Available dish pieces in the godown right now. */
+  dishQty: number;
+  /** Available bowl pieces in the godown right now. */
+  bowlQty: number;
+  /** Combined daily rent per piece (dish or bowl), in ₹. */
+  combinedRatePerPc: number;
+  /** Replacement penalty per missing/broken dish piece, in ₹. */
+  dishMissingRate: number;
+  /** Replacement penalty per missing/broken bowl piece, in ₹. */
+  bowlMissingRate: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -40,12 +42,25 @@ export interface OrderItem {
   inventoryId: string;
   inventoryCode: string;
   inventoryName: string;
-  /** Daily rent per piece, snapshotted at booking time. */
-  rentedPrice: number;
-  rentedQty: number;
-  returnedGoodQty: number;
-  missingQty: number;
-  missingChargeRate: number;
+  /** Combined daily rent per piece, snapshotted at booking time (editable per order). */
+  combinedRatePerPc: number;
+  /** Number of dish pieces rented out. */
+  rentedDishQty: number;
+  /** Number of bowl pieces rented out. */
+  rentedBowlQty: number;
+  /** Number of dish pieces returned in good condition. */
+  returnedGoodDishQty: number;
+  /** Number of bowl pieces returned in good condition. */
+  returnedGoodBowlQty: number;
+  /** Number of missing/broken dish pieces. */
+  missingDishQty: number;
+  /** Number of missing/broken bowl pieces. */
+  missingBowlQty: number;
+  /** Missing charge rate per dish piece, snapshotted from inventory. */
+  dishMissingRate: number;
+  /** Missing charge rate per bowl piece, snapshotted from inventory. */
+  bowlMissingRate: number;
+  /** Total missing/damage charge for this line (dish + bowl). */
   addedMissingCharge: number;
 }
 
@@ -79,8 +94,15 @@ export interface LossLogEntry {
   customerName: string;
   itemCode: string;
   itemName: string;
-  missingQty: number;
-  missingChargeRate: number;
+  /** Missing dish pieces. */
+  missingDishQty: number;
+  /** Missing bowl pieces. */
+  missingBowlQty: number;
+  /** Missing charge rate per dish piece. */
+  dishMissingRate: number;
+  /** Missing charge rate per bowl piece. */
+  bowlMissingRate: number;
+  /** Total loss amount (dish + bowl). */
   totalLossAmount: number;
   recordedAt: string;
 }
@@ -91,6 +113,14 @@ export interface MonthlyRevenue {
   missingDamage: number;
   total: number;
   orderCount: number;
+}
+
+export interface TopRentedItem {
+  code: string;
+  name: string;
+  /** Total pieces rented (dishes + bowls). */
+  timesRented: number;
+  percentage: number;
 }
 
 // ===========================
@@ -114,11 +144,25 @@ export interface InventorySummary {
   id: string;
   code: string;
   name: string;
-  totalQty: number;
-  outOnRent: number;
-  availableQty: number;
-  rentedPrice: number;
-  missingCharge: number;
+  /** Total dish pieces owned (dishQty + out on rent + lost). */
+  totalDishQty: number;
+  /** Total bowl pieces owned (bowlQty + out on rent + lost). */
+  totalBowlQty: number;
+  /** Dish pieces currently out on rent. */
+  dishOutOnRent: number;
+  /** Bowl pieces currently out on rent. */
+  bowlOutOnRent: number;
+  /** Available dish pieces in godown. */
+  dishQty: number;
+  /** Available bowl pieces in godown. */
+  bowlQty: number;
+  /** Combined daily rent per piece. */
+  combinedRatePerPc: number;
+  /** Missing charge rate per dish piece. */
+  dishMissingRate: number;
+  /** Missing charge rate per bowl piece. */
+  bowlMissingRate: number;
+  /** True if either dish or bowl stock is low. */
   lowStock: boolean;
   createdAt: string;
   updatedAt: string;
@@ -148,14 +192,9 @@ export interface DashboardKPIs {
   totalRevenue: number;
   activeOrdersOut: number;
   pendingBalanceDues: number;
+  /** Total pieces out (dishes + bowls). */
   itemsOut: number;
+  /** Total pieces available (dishes + bowls). */
   itemsAvailable: number;
   lowStockCount: number;
-}
-
-export interface TopRentedItem {
-  code: string;
-  name: string;
-  timesRented: number;
-  percentage: number;
 }

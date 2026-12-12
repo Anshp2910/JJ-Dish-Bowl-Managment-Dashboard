@@ -70,16 +70,17 @@ model VerificationToken {
 // ===========================
 
 model Inventory {
-  id             String       @id @default(cuid())
-  code           String       @unique
-  name           String
-  totalQty       Int
-  availableQty   Int
-  rentedPrice    Decimal      @db.Decimal(10, 2)
-  missingCharge  Decimal      @db.Decimal(10, 2)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  orderItems     OrderItem[]
+  id                  String       @id @default(cuid())
+  code                String       @unique
+  name                String
+  dishQty             Int          @default(0)
+  bowlQty             Int          @default(0)
+  combinedRatePerPc   Decimal      @db.Decimal(10, 2)
+  dishMissingRate     Decimal      @db.Decimal(10, 2)
+  bowlMissingRate     Decimal      @db.Decimal(10, 2)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  orderItems          OrderItem[]
 
   @@index([code])
 }
@@ -130,12 +131,16 @@ model OrderItem {
   inventoryId          String
   inventoryCode        String
   inventoryName        String
-  rentedQty            Int
-  returnedGoodQty      Int        @default(0)
-  missingQty           Int        @default(0)
-  missingChargeRate    Decimal    @db.Decimal(10, 2)
+  rentedDishQty        Int        @default(0)
+  rentedBowlQty        Int        @default(0)
+  returnedGoodDishQty  Int        @default(0)
+  returnedGoodBowlQty  Int        @default(0)
+  missingDishQty       Int        @default(0)
+  missingBowlQty       Int        @default(0)
+  dishMissingRate      Decimal    @db.Decimal(10, 2)
+  bowlMissingRate      Decimal    @db.Decimal(10, 2)
   addedMissingCharge   Decimal    @db.Decimal(10, 2)
-  rentedPrice          Decimal    @db.Decimal(10, 2)
+  combinedRatePerPc    Decimal    @db.Decimal(10, 2)
 
   order                Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
   inventory            Inventory  @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
@@ -151,8 +156,10 @@ model LossLog {
   customerName        String
   itemCode            String
   itemName            String
-  missingQty          Int
-  missingChargeRate   Decimal  @db.Decimal(10, 2)
+  missingDishQty      Int
+  missingBowlQty      Int
+  dishMissingRate     Decimal  @db.Decimal(10, 2)
+  bowlMissingRate     Decimal  @db.Decimal(10, 2)
   totalLossAmount     Decimal  @db.Decimal(10, 2)
   recordedAt          DateTime @default(now())
 

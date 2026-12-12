@@ -17,7 +17,8 @@ export async function GET(request: NextRequest) {
       id: r.id, orderId: r.order_id, orderNo: r.order_no,
       customerId: r.customer_id, customerName: r.customer_name,
       itemCode: r.item_code, itemName: r.item_name,
-      missingQty: Number(r.missing_qty), missingChargeRate: Number(r.missing_charge_rate),
+      missingDishQty: Number(r.missing_dish_qty), missingBowlQty: Number(r.missing_bowl_qty),
+      dishMissingRate: Number(r.dish_missing_rate), bowlMissingRate: Number(r.bowl_missing_rate),
       totalLossAmount: Number(r.total_loss_amount), recordedAt: r.recorded_at,
     })));
   } catch (e) {

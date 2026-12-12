@@ -12,7 +12,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const { id } = await params;
     const body = await request.json();
-    const returnDetails: Array<{ inventoryId: string; returnedGoodQty: number }> = body.returnDetails;
+    const returnDetails: Array<{ inventoryId: string; returnedGoodDishQty: number; returnedGoodBowlQty: number }> = body.returnDetails;
 
     const order = await query<any>('SELECT * FROM public.orders WHERE id = $1', [id]);
     if (order.length === 0) return corsResponse({ error: 'Order not found' }, { status: 404 });
@@ -29,19 +29,27 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       );
       if (item.length === 0) continue;
       const invItem = item[0];
-      const returnedGood = Math.min(detail.returnedGoodQty, Number(invItem.rented_qty));
-      const missingQty = Number(invItem.rented_qty) - returnedGood;
-      const addedMissingCharge = missingQty * Number(invItem.missing_charge_rate);
+      
+      const returnedGoodDishQty = Math.min(detail.returnedGoodDishQty || 0, Number(invItem.rented_dish_qty));
+      const returnedGoodBowlQty = Math.min(detail.returnedGoodBowlQty || 0, Number(invItem.rented_bowl_qty));
+      const missingDishQty = Number(invItem.rented_dish_qty) - returnedGoodDishQty;
+      const missingBowlQty = Number(invItem.rented_bowl_qty) - returnedGoodBowlQty;
+      const addedMissingCharge = (missingDishQty * Number(invItem.dish_missing_rate)) + (missingBowlQty * Number(invItem.bowl_missing_rate));
       missingDamageTotal += addedMissingCharge;
 
       await query(
-        `UPDATE public.order_items SET returned_good_qty = $1, missing_qty = $2, added_missing_charge = $3 WHERE order_id = $4 AND inventory_id = $5`,
-        [returnedGood, missingQty, addedMissingCharge, id, detail.inventoryId],
+        `UPDATE public.order_items SET returned_good_dish_qty = $1, returned_good_bowl_qty = $2, missing_dish_qty = $3, missing_bowl_qty = $4, added_missing_charge = $5 WHERE order_id = $5 AND inventory_id = $6`,
+        [returnedGoodDishQty, returnedGoodBowlQty, missingDishQty, missingBowlQty, addedMissingCharge, id, detail.inventoryId],
       );
-      if (returnedGood > 0) {
+      
+      if (returnedGoodDishQty > 0 || returnedGoodBowlQty > 0) {
         await query(
-          'UPDATE public.inventory SET available_qty = available_qty + $1, updated_at = $2 WHERE id = $3',
-          [returnedGood, new Date().toISOString(), detail.inventoryId],
+          `UPDATE public.inventory SET 
+            dish_qty = GREATEST(0, dish_qty + $1), 
+            bowl_qty = GREATEST(0, bowl_qty + $2), 
+            updated_at = $3 
+           WHERE id = $4`,
+          [returnedGoodDishQty, returnedGoodBowlQty, new Date().toISOString(), detail.inventoryId],
         );
       }
     }

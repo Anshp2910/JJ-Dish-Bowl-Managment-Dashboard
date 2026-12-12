@@ -5,9 +5,12 @@ import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verif
 
 async function loadOrderItems(orderId: string) {
   const rows = await query<any>(
-    `SELECT oi.order_id, oi.inventory_id, oi.inventory_code, oi.inventory_name, oi.rented_qty,
-            oi.returned_good_qty, oi.missing_qty, oi.missing_charge_rate, oi.added_missing_charge,
-            oi.rented_price
+    `SELECT oi.order_id, oi.inventory_id, oi.inventory_code, oi.inventory_name, 
+            oi.rented_dish_qty, oi.rented_bowl_qty, 
+            oi.returned_good_dish_qty, oi.returned_good_bowl_qty,
+            oi.missing_dish_qty, oi.missing_bowl_qty, 
+            oi.dish_missing_rate, oi.bowl_missing_rate, 
+            oi.added_missing_charge, oi.combined_rate_per_pc
        FROM public.order_items oi WHERE oi.order_id = $1`,
     [orderId],
   );
@@ -16,23 +19,44 @@ async function loadOrderItems(orderId: string) {
 
 function mapOrderItem(r: any) {
   return {
-    inventoryId: r.inventory_id, inventoryCode: r.inventory_code, inventoryName: r.inventory_name,
-    rentedPrice: Number(r.rented_price), rentedQty: Number(r.rented_qty),
-    returnedGoodQty: Number(r.returned_good_qty), missingQty: Number(r.missing_qty),
-    missingChargeRate: Number(r.missing_charge_rate), addedMissingCharge: Number(r.added_missing_charge),
+    inventoryId: r.inventory_id, 
+    inventoryCode: r.inventory_code, 
+    inventoryName: r.inventory_name,
+    combinedRatePerPc: Number(r.combined_rate_per_pc),
+    rentedDishQty: Number(r.rented_dish_qty),
+    rentedBowlQty: Number(r.rented_bowl_qty),
+    returnedGoodDishQty: Number(r.returned_good_dish_qty),
+    returnedGoodBowlQty: Number(r.returned_good_bowl_qty),
+    missingDishQty: Number(r.missing_dish_qty),
+    missingBowlQty: Number(r.missing_bowl_qty),
+    dishMissingRate: Number(r.dish_missing_rate),
+    bowlMissingRate: Number(r.bowl_missing_rate),
+    addedMissingCharge: Number(r.added_missing_charge),
   };
 }
 
 async function mapOrder(r: any) {
   const items = await loadOrderItems(r.id);
   return {
-    id: r.id, orderNo: r.order_no, customerId: r.customer_id,
-    customerName: r.customer_name, customerPhone: r.customer_phone, customerAddress: r.customer_address,
-    orderDate: r.order_date, returnDate: r.return_date, durationDays: Number(r.duration_days),
-    status: r.status, items,
-    baseRentalTotal: Number(r.base_rental_total), missingDamageTotal: Number(r.missing_damage_total),
-    grandTotal: Number(r.grand_total), advancePaid: Number(r.advance_paid), balanceDue: Number(r.balance_due),
-    settledAt: r.settled_at ?? undefined, createdAt: r.created_at, updatedAt: r.updated_at,
+    id: r.id, 
+    orderNo: r.order_no, 
+    customerId: r.customer_id,
+    customerName: r.customer_name, 
+    customerPhone: r.customer_phone, 
+    customerAddress: r.customer_address,
+    orderDate: r.order_date, 
+    returnDate: r.return_date, 
+    durationDays: Number(r.duration_days),
+    status: r.status, 
+    items,
+    baseRentalTotal: Number(r.base_rental_total), 
+    missingDamageTotal: Number(r.missing_damage_total),
+    grandTotal: Number(r.grand_total), 
+    advancePaid: Number(r.advance_paid), 
+    balanceDue: Number(r.balance_due),
+    settledAt: r.settled_at ?? undefined, 
+    createdAt: r.created_at, 
+    updatedAt: r.updated_at,
   };
 }
 

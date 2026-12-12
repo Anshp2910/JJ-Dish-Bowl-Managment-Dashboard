@@ -23,6 +23,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       [stamp, id],
     );
 
+    // Restock all items
+    const items = await query<any>('SELECT * FROM public.order_items WHERE order_id = $1', [id]);
+    for (const item of items) {
+      const returnedGoodDishQty = Number(item.returned_good_dish_qty || 0);
+      const returnedGoodBowlQty = Number(item.returned_good_bowl_qty || 0);
+      if (returnedGoodDishQty > 0 || returnedGoodBowlQty > 0) {
+        await query(
+          `UPDATE public.inventory SET 
+            dish_qty = GREATEST(0, dish_qty + $1), 
+            bowl_qty = GREATEST(0, bowl_qty + $2), 
+            updated_at = $3 
+           WHERE id = $4`,
+          [returnedGoodDishQty, returnedGoodBowlQty, new Date().toISOString(), item.inventory_id],
+        );
+      }
+    }
+
     const updated = await query<any>('SELECT * FROM public.orders WHERE id = $1', [id]);
     return corsResponse({ ...updated[0], balanceDue: 0 });
   } catch (e) {

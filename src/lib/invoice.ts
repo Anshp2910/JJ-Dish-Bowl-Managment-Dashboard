@@ -1,5 +1,5 @@
 // ===========================
-// Printable rental bill (self-contained HTML for window.print)
+// Printable rental bill (self-contained HTML for window.print) — Dish & Bowl
 // ===========================
 
 import { formatCurrency, formatDate } from './utils';
@@ -30,27 +30,33 @@ function esc(value: string): string {
 export function buildInvoiceHtml(order: RentalOrder): string {
   const rentalRows = order.items
     .map(
-      (item) => `
+      (item) => {
+        const totalPieces = item.rentedDishQty + item.rentedBowlQty;
+        const amount = totalPieces * item.combinedRatePerPc * order.durationDays;
+        return `
         <tr>
           <td>${esc(item.inventoryCode)}</td>
           <td>${esc(item.inventoryName)}</td>
-          <td class="c">${item.rentedQty}</td>
-          <td class="r">${formatCurrency(item.rentedPrice)}</td>
+          <td class="c">${item.rentedDishQty}</td>
+          <td class="c">${item.rentedBowlQty}</td>
+          <td class="r">${formatCurrency(item.combinedRatePerPc)}</td>
           <td class="c">${order.durationDays}</td>
-          <td class="r">${formatCurrency(item.rentedQty * item.rentedPrice * order.durationDays)}</td>
-        </tr>`,
+          <td class="r">${formatCurrency(amount)}</td>
+        </tr>`;
+      },
     )
     .join('');
 
   const missingRows = order.items
-    .filter((i) => i.missingQty > 0)
+    .filter((i) => i.missingDishQty > 0 || i.missingBowlQty > 0)
     .map(
       (item) => `
         <tr class="missing">
           <td>${esc(item.inventoryCode)}</td>
           <td>${esc(item.inventoryName)} — missing / damaged</td>
-          <td class="c">${item.missingQty}</td>
-          <td class="r">${formatCurrency(item.missingChargeRate)}</td>
+          <td class="c">${item.missingDishQty}</td>
+          <td class="c">${item.missingBowlQty}</td>
+          <td class="r">${formatCurrency(item.dishMissingRate)} / ${formatCurrency(item.bowlMissingRate)}</td>
           <td class="c">—</td>
           <td class="r">${formatCurrency(item.addedMissingCharge)}</td>
         </tr>`,
@@ -64,7 +70,7 @@ export function buildInvoiceHtml(order: RentalOrder): string {
 <title>Jay Jalaram Rentals — Bill ${esc(order.orderNo)}</title>
 <style>
   body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #1C1917; margin: 0; background: #FAF8F5; }
-  .sheet { max-width: 820px; margin: 24px auto; background: #fff; border: 1px solid #E7E5E4; border-radius: 12px; overflow: hidden; }
+  .sheet { max-width: 900px; margin: 24px auto; background: #fff; border: 1px solid #E7E5E4; border-radius: 12px; overflow: hidden; }
   .head { background: linear-gradient(90deg, #C2410C 0%, #D97706 100%); color: #fff; padding: 24px 32px; }
   .head h1 { margin: 0; font-size: 22px; }
   .head p { margin: 4px 0 0; opacity: 0.9; font-size: 13px; }
@@ -110,7 +116,7 @@ export function buildInvoiceHtml(order: RentalOrder): string {
 
     <table>
       <thead>
-        <tr><th>Code</th><th>Item</th><th class="c">Qty</th><th class="r">Rent ₹/day/pc</th><th class="c">Days</th><th class="r">Amount</th></tr>
+        <tr><th>Code</th><th>Item</th><th class="c">Dish Qty</th><th class="c">Bowl Qty</th><th class="r">Rent ₹/day/pc</th><th class="c">Days</th><th class="r">Amount</th></tr>
       </thead>
       <tbody>
         ${rentalRows}
@@ -131,7 +137,7 @@ export function buildInvoiceHtml(order: RentalOrder): string {
     <div class="terms">
       <strong>Terms:</strong> Please settle the outstanding balance before your next booking.
       Rentals are charged per piece per day. Missing or damaged pieces are charged at the per-piece
-      replacement rate shown above. Returns are inspected at the godown and the inspected count is final.
+      replacement rate (separate rates for dishes and bowls). Returns are inspected at the godown and the inspected count is final.
     </div>
   </div>
   <div class="foot">
@@ -145,7 +151,7 @@ export function buildInvoiceHtml(order: RentalOrder): string {
 
 /** Opens the bill in a new window and triggers the print dialog. Returns false if blocked. */
 export function printInvoice(order: RentalOrder): boolean {
-  const printWindow = window.open('', '_blank', 'width=860,height=900');
+  const printWindow = window.open('', '_blank', 'width=940,height=900');
   if (!printWindow) return false;
   printWindow.document.write(buildInvoiceHtml(order));
   printWindow.document.close();

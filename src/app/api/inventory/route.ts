@@ -27,20 +27,39 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { code, name, totalQty, rentedPrice, missingCharge } = body;
-    if (!code || !name || !Number.isInteger(totalQty) || totalQty < 1) {
-      return corsResponse({ error: 'Item code, name and a valid total quantity are required' }, { status: 400 });
+    const { code, name, dishQty, bowlQty, combinedRatePerPc, dishMissingRate, bowlMissingRate } = body;
+    
+    if (!code || !name || !Number.isInteger(dishQty) || dishQty < 0 || !Number.isInteger(bowlQty) || bowlQty < 0) {
+      return corsResponse({ error: 'Item code, name and valid quantities are required' }, { status: 400 });
     }
+    
+    const totalQty = (dishQty || 0) + (bowlQty || 0);
+    if (totalQty < 1) {
+      return corsResponse({ error: 'At least one dish or bowl is required' }, { status: 400 });
+    }
+
     const clash = await query('SELECT 1 FROM public.inventory WHERE UPPER(code) = UPPER($1) LIMIT 1', [code]);
     if (clash.length > 0) return corsResponse({ error: `Item code ${code} already exists` }, { status: 409 });
+    
     const id = `inv-${Date.now()}`;
     const stamp = new Date().toISOString();
     await query(
-      `INSERT INTO public.inventory (id, code, name, total_qty, available_qty, rented_price, missing_charge, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $7)`,
-      [id, code, name, totalQty, rentedPrice ?? 0, missingCharge ?? 0, stamp],
+      `INSERT INTO public.inventory (id, code, name, dish_qty, bowl_qty, combined_rate_per_pc, dish_missing_rate, bowl_missing_rate, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+      [id, code, name, dishQty || 0, bowlQty || 0, combinedRatePerPc ?? 0, dishMissingRate ?? 0, bowlMissingRate ?? 0, stamp],
     );
-    return corsResponse({ id, code, name, totalQty, availableQty: totalQty, rentedPrice: rentedPrice ?? 0, missingCharge: missingCharge ?? 0, createdAt: stamp, updatedAt: stamp });
+    return corsResponse({ 
+      id, 
+      code, 
+      name, 
+      dishQty: dishQty || 0, 
+      bowlQty: bowlQty || 0,
+      combinedRatePerPc: combinedRatePerPc ?? 0,
+      dishMissingRate: dishMissingRate ?? 0,
+      bowlMissingRate: bowlMissingRate ?? 0,
+      createdAt: stamp, 
+      updatedAt: stamp 
+    });
   } catch (e) {
     console.error(e);
     return corsResponse({ error: 'Internal server error' }, { status: 500 });
@@ -52,10 +71,11 @@ function mapInventory(r: any) {
     id: r.id,
     code: r.code,
     name: r.name,
-    totalQty: Number(r.total_qty),
-    availableQty: Number(r.available_qty),
-    rentedPrice: Number(r.rented_price),
-    missingCharge: Number(r.missing_charge),
+    dishQty: Number(r.dish_qty),
+    bowlQty: Number(r.bowl_qty),
+    combinedRatePerPc: Number(r.combined_rate_per_pc),
+    dishMissingRate: Number(r.dish_missing_rate),
+    bowlMissingRate: Number(r.bowl_missing_rate),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

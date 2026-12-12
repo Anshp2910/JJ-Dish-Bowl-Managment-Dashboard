@@ -1,5 +1,5 @@
 // ===========================
-// Jay Jalaram Rentals ΓÇö REST API (Express + Postgres)
+// Jay Jalaram Rentals — REST API (Express + Postgres)
 //   DATABASE_URL=postgresql://... npm run api
 // All rows are mapped to camelCase JSON for the client.
 // ===========================
@@ -45,10 +45,11 @@ interface InventoryRow {
   id: string;
   code: string;
   name: string;
-  total_qty: number;
-  available_qty: number;
-  rented_price: number;
-  missing_charge: number;
+  dish_qty: number;
+  bowl_qty: number;
+  combined_rate_per_pc: number;
+  dish_missing_rate: number;
+  bowl_missing_rate: number;
   created_at: string;
   updated_at: string;
 }
@@ -88,22 +89,43 @@ interface OrderItemRow {
   inventory_id: string;
   inventory_code: string;
   inventory_name: string;
-  rented_qty: number;
-  returned_good_qty: number;
-  missing_qty: number;
-  missing_charge_rate: number;
+  rented_dish_qty: number;
+  rented_bowl_qty: number;
+  returned_good_dish_qty: number;
+  returned_good_bowl_qty: number;
+  missing_dish_qty: number;
+  missing_bowl_qty: number;
+  dish_missing_rate: number;
+  bowl_missing_rate: number;
   added_missing_charge: number;
-  rented_price: number;
+  combined_rate_per_pc: number;
+}
+
+interface LossLogRow {
+  id: string;
+  order_id: string;
+  order_no: string;
+  customer_id: string;
+  customer_name: string;
+  item_code: string;
+  item_name: string;
+  missing_dish_qty: number;
+  missing_bowl_qty: number;
+  dish_missing_rate: number;
+  bowl_missing_rate: number;
+  total_loss_amount: number;
+  recorded_at: string;
 }
 
 const mapInventory = (r: InventoryRow): InventoryItem => ({
   id: r.id,
   code: r.code,
   name: r.name,
-  totalQty: Number(r.total_qty),
-  availableQty: Number(r.available_qty),
-  rentedPrice: Number(r.rented_price),
-  missingCharge: Number(r.missing_charge),
+  dishQty: Number(r.dish_qty),
+  bowlQty: Number(r.bowl_qty),
+  combinedRatePerPc: Number(r.combined_rate_per_pc),
+  dishMissingRate: Number(r.dish_missing_rate),
+  bowlMissingRate: Number(r.bowl_missing_rate),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -121,19 +143,24 @@ const mapOrderItem = (r: OrderItemRow): OrderItem => ({
   inventoryId: r.inventory_id,
   inventoryCode: r.inventory_code,
   inventoryName: r.inventory_name,
-  rentedPrice: Number(r.rented_price),
-  rentedQty: Number(r.rented_qty),
-  returnedGoodQty: Number(r.returned_good_qty),
-  missingQty: Number(r.missing_qty),
-  missingChargeRate: Number(r.missing_charge_rate),
+  combinedRatePerPc: Number(r.combined_rate_per_pc),
+  rentedDishQty: Number(r.rented_dish_qty),
+  rentedBowlQty: Number(r.rented_bowl_qty),
+  returnedGoodDishQty: Number(r.returned_good_dish_qty),
+  returnedGoodBowlQty: Number(r.returned_good_bowl_qty),
+  missingDishQty: Number(r.missing_dish_qty),
+  missingBowlQty: Number(r.missing_bowl_qty),
+  dishMissingRate: Number(r.dish_missing_rate),
+  bowlMissingRate: Number(r.bowl_missing_rate),
   addedMissingCharge: Number(r.added_missing_charge),
 });
 
 async function loadOrderItems(orderId: string): Promise<OrderItem[]> {
   const rows = await query<OrderItemRow>(
-    `SELECT oi.order_id, oi.inventory_id, oi.inventory_code, oi.inventory_name, oi.rented_qty,
-            oi.returned_good_qty, oi.missing_qty, oi.missing_charge_rate, oi.added_missing_charge,
-            oi.rented_price
+    `SELECT oi.order_id, oi.inventory_id, oi.inventory_code, oi.inventory_name,
+            oi.rented_dish_qty, oi.rented_bowl_qty, oi.returned_good_dish_qty, oi.returned_good_bowl_qty,
+            oi.missing_dish_qty, oi.missing_bowl_qty, oi.dish_missing_rate, oi.bowl_missing_rate,
+            oi.added_missing_charge, oi.combined_rate_per_pc
        FROM order_items oi WHERE oi.order_id = $1`,
     [orderId],
   );
@@ -165,7 +192,7 @@ async function mapOrder(r: OrderRow): Promise<RentalOrder> {
   };
 }
 
-const LIVE_STATUSES = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE', 'DISPATCHED'];
+const LIVE_STATUSES = ['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE'];
 
 // ----------------------------
 // Inventory
@@ -176,27 +203,28 @@ app.get('/api/inventory', async (_req, res) => {
 });
 
 app.post('/api/inventory', async (req, res) => {
-  const { code, name, totalQty, rentedPrice, missingCharge } = req.body ?? {};
-  if (!code || !name || !Number.isInteger(totalQty) || totalQty < 1) {
-    return res.status(400).json({ error: 'Item code, name and a valid total quantity are required' });
+  const { code, name, dishQty, bowlQty, combinedRatePerPc, dishMissingRate, bowlMissingRate } = req.body ?? {};
+  if (!code || !name || !Number.isInteger(dishQty) || !Number.isInteger(bowlQty)) {
+    return res.status(400).json({ error: 'Item code, name, dishQty and bowlQty are required' });
   }
   const clash = await query('SELECT 1 FROM inventory WHERE UPPER(code) = UPPER($1) LIMIT 1', [code]);
   if (clash.length > 0) return res.status(409).json({ error: `Item code ${code} already exists` });
   const id = `inv-${Date.now()}`;
   const stamp = now();
   await query(
-    `INSERT INTO inventory (id, code, name, total_qty, available_qty, rented_price, missing_charge, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $7)`,
-    [id, code, name, totalQty, rentedPrice ?? 0, missingCharge ?? 0, stamp],
+    `INSERT INTO inventory (id, code, name, dish_qty, bowl_qty, combined_rate_per_pc, dish_missing_rate, bowl_missing_rate, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+    [id, code, name, dishQty, bowlQty, combinedRatePerPc ?? 0, dishMissingRate ?? 0, bowlMissingRate ?? 0, stamp],
   );
   res.json({
     id,
     code,
     name,
-    totalQty,
-    availableQty: totalQty,
-    rentedPrice: rentedPrice ?? 0,
-    missingCharge: missingCharge ?? 0,
+    dishQty,
+    bowlQty,
+    combinedRatePerPc: combinedRatePerPc ?? 0,
+    dishMissingRate: dishMissingRate ?? 0,
+    bowlMissingRate: bowlMissingRate ?? 0,
     createdAt: stamp,
     updatedAt: stamp,
   });
@@ -204,19 +232,13 @@ app.post('/api/inventory', async (req, res) => {
 
 app.patch('/api/inventory/:id', async (req, res) => {
   const { id } = req.params;
-  const { code, name, totalQty, rentedPrice, missingCharge } = req.body ?? {};
+  const { code, name, dishQty, bowlQty, combinedRatePerPc, dishMissingRate, bowlMissingRate } = req.body ?? {};
   const current = await one<InventoryRow>('SELECT * FROM inventory WHERE id = $1', [id]);
   if (!current) return res.status(404).json({ error: 'Not found' });
 
   if (code !== undefined) {
     const clash = await query('SELECT 1 FROM inventory WHERE UPPER(code) = UPPER($1) AND id <> $2 LIMIT 1', [code, id]);
     if (clash.length > 0) return res.status(409).json({ error: `Item code ${code} already exists` });
-  }
-  if (totalQty !== undefined) {
-    const outOnRent = Number(current.total_qty) - Number(current.available_qty);
-    if (totalQty < outOnRent) {
-      return res.status(409).json({ error: `Cannot reduce total below ${outOnRent} pcs out on rent` });
-    }
   }
 
   const sets: string[] = [];
@@ -227,14 +249,11 @@ app.patch('/api/inventory/:id', async (req, res) => {
   };
   if (code !== undefined) push('code', code);
   if (name !== undefined) push('name', name);
-  if (rentedPrice !== undefined) push('rented_price', rentedPrice);
-  if (missingCharge !== undefined) push('missing_charge', missingCharge);
-  if (totalQty !== undefined) {
-    push('total_qty', totalQty);
-    // invariant: available = total ΓêÆ out on rent
-    const outOnRent = Number(current.total_qty) - Number(current.available_qty);
-    push('available_qty', totalQty - outOnRent);
-  }
+  if (dishQty !== undefined) push('dish_qty', dishQty);
+  if (bowlQty !== undefined) push('bowl_qty', bowlQty);
+  if (combinedRatePerPc !== undefined) push('combined_rate_per_pc', combinedRatePerPc);
+  if (dishMissingRate !== undefined) push('dish_missing_rate', dishMissingRate);
+  if (bowlMissingRate !== undefined) push('bowl_missing_rate', bowlMissingRate);
   if (sets.length === 0) return res.status(400).json({ error: 'No fields to update' });
   push('updated_at', now());
   params.push(id);
@@ -335,7 +354,7 @@ app.get('/api/orders/:id', async (req, res) => {
 app.post('/api/orders', async (req, res) => {
   const body = req.body ?? {};
   const { customerId, customerAddress, orderDate, returnDate, advancePaid, orderNo: suppliedOrderNo } = body;
-  const items: Array<{ inventoryId: string; rentedQty: number }> = Array.isArray(body.items) ? body.items : [];
+  const items: Array<{ inventoryId: string; rentedDishQty: number; rentedBowlQty: number }> = Array.isArray(body.items) ? body.items : [];
 
   if (!customerId || !orderDate || !returnDate || items.length === 0) {
     return res.status(400).json({ error: 'Customer, dates and at least one item are required' });
@@ -355,29 +374,46 @@ app.post('/api/orders', async (req, res) => {
   for (const line of items) {
     const inventoryId = String(line.inventoryId);
     if (seen.has(inventoryId)) {
-      return res.status(400).json({ error: 'Same item added twice ΓÇö adjust its quantity instead' });
+      return res.status(400).json({ error: 'Same item added twice — adjust its quantity instead' });
     }
     seen.add(inventoryId);
     const inv = await one<InventoryRow>('SELECT * FROM inventory WHERE id = $1', [inventoryId]);
     if (!inv) return res.status(400).json({ error: 'An inventory item could not be found' });
-    const rentedQty = Math.floor(Number(line.rentedQty));
-    if (!Number.isInteger(rentedQty) || rentedQty < 1) {
-      return res.status(400).json({ error: `Enter a valid quantity for ${inv.code}` });
+    const rentedDishQty = Math.floor(Number(line.rentedDishQty) || 0);
+    const rentedBowlQty = Math.floor(Number(line.rentedBowlQty) || 0);
+    if (!Number.isInteger(rentedDishQty) || rentedDishQty < 0) {
+      return res.status(400).json({ error: `Enter a valid dish quantity for ${inv.code}` });
     }
-    if (rentedQty > Number(inv.available_qty)) {
-      return res.status(409).json({ error: `Only ${inv.available_qty} pcs of ${inv.code} available` });
+    if (!Number.isInteger(rentedBowlQty) || rentedBowlQty < 0) {
+      return res.status(400).json({ error: `Enter a valid bowl quantity for ${inv.code}` });
     }
-    const rentedPrice = Number(inv.rented_price);
-    baseRentalTotal += rentedQty * rentedPrice * durationDays;
+    if (rentedDishQty === 0 && rentedBowlQty === 0) {
+      return res.status(400).json({ error: `At least one dish or bowl must be rented for ${inv.code}` });
+    }
+    if (rentedDishQty > Number(inv.dish_qty)) {
+      return res.status(409).json({ error: `Only ${inv.dish_qty} dishes of ${inv.code} available` });
+    }
+    if (rentedBowlQty > Number(inv.bowl_qty)) {
+      return res.status(409).json({ error: `Only ${inv.bowl_qty} bowls of ${inv.code} available` });
+    }
+    const combinedRatePerPc = Number(inv.combined_rate_per_pc);
+    const dishMissingRate = Number(inv.dish_missing_rate);
+    const bowlMissingRate = Number(inv.bowl_missing_rate);
+    const rowTotal = (rentedDishQty + rentedBowlQty) * combinedRatePerPc * durationDays;
+    baseRentalTotal += rowTotal;
     orderItems.push({
       inventoryId: inv.id,
       inventoryCode: inv.code,
       inventoryName: inv.name,
-      rentedPrice,
-      rentedQty,
-      returnedGoodQty: rentedQty,
-      missingQty: 0,
-      missingChargeRate: Number(inv.missing_charge),
+      combinedRatePerPc,
+      rentedDishQty,
+      rentedBowlQty,
+      returnedGoodDishQty: rentedDishQty,
+      returnedGoodBowlQty: rentedBowlQty,
+      missingDishQty: 0,
+      missingBowlQty: 0,
+      dishMissingRate,
+      bowlMissingRate,
       addedMissingCharge: 0,
     });
   }
@@ -406,15 +442,26 @@ app.post('/api/orders', async (req, res) => {
   for (const item of orderItems) {
     await query(
       `INSERT INTO order_items (order_id, inventory_id, inventory_code, inventory_name,
-         rented_qty, returned_good_qty, missing_qty, missing_charge_rate, added_missing_charge, rented_price)
-       VALUES ($1, $2, $3, $4, $5, $5, 0, $6, 0, $7)`,
+         rented_dish_qty, rented_bowl_qty, returned_good_dish_qty, returned_good_bowl_qty,
+         missing_dish_qty, missing_bowl_qty, dish_missing_rate, bowl_missing_rate, added_missing_charge, combined_rate_per_pc)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
       [id, item.inventoryId, item.inventoryCode, item.inventoryName,
-       item.rentedQty, item.missingChargeRate, item.rentedPrice],
+       item.rentedDishQty, item.rentedBowlQty, item.returnedGoodDishQty, item.returnedGoodBowlQty,
+       item.missingDishQty, item.missingBowlQty, item.dishMissingRate, item.bowlMissingRate, item.addedMissingCharge, item.combinedRatePerPc],
     );
-    await query(
-      'UPDATE inventory SET available_qty = GREATEST(0, available_qty - $1), updated_at = $2 WHERE id = $3',
-      [item.rentedQty, stamp, item.inventoryId],
-    );
+    // Deduct from available stock
+    if (item.rentedDishQty > 0) {
+      await query(
+        'UPDATE inventory SET dish_qty = GREATEST(0, dish_qty - $1), updated_at = $2 WHERE id = $3',
+        [item.rentedDishQty, stamp, item.inventoryId],
+      );
+    }
+    if (item.rentedBowlQty > 0) {
+      await query(
+        'UPDATE inventory SET bowl_qty = GREATEST(0, bowl_qty - $1), updated_at = $2 WHERE id = $3',
+        [item.rentedBowlQty, stamp, item.inventoryId],
+      );
+    }
   }
 
   const order: RentalOrder = {
@@ -440,7 +487,7 @@ app.post('/api/orders', async (req, res) => {
   res.json(order);
 });
 
-/** Booked ΓåÆ Dispatched / Out ΓåÆ Return Inspection */
+/** Booked → Dispatched / Out → Return Inspection */
 app.patch('/api/orders/:id/status', async (req, res) => {
   const { id } = req.params;
   const { status } = req.body ?? {};
@@ -468,7 +515,7 @@ app.patch('/api/orders/:id/status', async (req, res) => {
 /** Confirm the return inspection: restock good pcs, charge missing pcs, log losses. */
 app.post('/api/orders/:id/return', async (req, res) => {
   const { id } = req.params;
-  const returnDetails: Array<{ inventoryId: string; returnedGoodQty: number }> =
+  const returnDetails: Array<{ inventoryId: string; returnedGoodDishQty: number; returnedGoodBowlQty: number }> =
     Array.isArray(req.body?.returnDetails) ? req.body.returnDetails : [];
 
   const order = await one<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
@@ -486,27 +533,42 @@ app.post('/api/orders/:id/return', async (req, res) => {
 
   for (const item of items) {
     const detail = returnDetails.find((r) => r.inventoryId === item.inventoryId);
-    const returnedGood = Math.min(Math.max(detail?.returnedGoodQty ?? item.rentedQty, 0), item.rentedQty);
-    const missingQty = item.rentedQty - returnedGood;
-    const addedMissingCharge = missingQty * item.missingChargeRate;
+    const returnedGoodDish = Math.min(Math.max(detail?.returnedGoodDishQty ?? item.rentedDishQty, 0), item.rentedDishQty);
+    const returnedGoodBowl = Math.min(Math.max(detail?.returnedGoodBowlQty ?? item.rentedBowlQty, 0), item.rentedBowlQty);
+    const missingDish = item.rentedDishQty - returnedGoodDish;
+    const missingBowl = item.rentedBowlQty - returnedGoodBowl;
+    const dishMissingCharge = missingDish * item.dishMissingRate;
+    const bowlMissingCharge = missingBowl * item.bowlMissingRate;
+    const addedMissingCharge = dishMissingCharge + bowlMissingCharge;
     missingDamageTotal += addedMissingCharge;
 
     await query(
-      `UPDATE order_items SET returned_good_qty = $1, missing_qty = $2, added_missing_charge = $3
-       WHERE order_id = $4 AND inventory_id = $5`,
-      [returnedGood, missingQty, addedMissingCharge, id, item.inventoryId],
+      `UPDATE order_items SET
+         returned_good_dish_qty = $1, returned_good_bowl_qty = $2,
+         missing_dish_qty = $3, missing_bowl_qty = $4, added_missing_charge = $5
+       WHERE order_id = $6 AND inventory_id = $7`,
+      [returnedGoodDish, returnedGoodBowl, missingDish, missingBowl, addedMissingCharge, id, item.inventoryId],
     );
-    await query(
-      'UPDATE inventory SET available_qty = LEAST(total_qty, available_qty + $1), updated_at = $2 WHERE id = $3',
-      [returnedGood, stamp, item.inventoryId],
-    );
-    if (missingQty > 0) {
+    // Restock only returned good pieces
+    if (returnedGoodDish > 0) {
+      await query(
+        'UPDATE inventory SET dish_qty = LEAST(dish_qty + $1, dish_qty + $1), updated_at = $2 WHERE id = $3',
+        [returnedGoodDish, stamp, item.inventoryId],
+      );
+    }
+    if (returnedGoodBowl > 0) {
+      await query(
+        'UPDATE inventory SET bowl_qty = LEAST(bowl_qty + $1, bowl_qty + $1), updated_at = $2 WHERE id = $3',
+        [returnedGoodBowl, stamp, item.inventoryId],
+      );
+    }
+    if (missingDish > 0 || missingBowl > 0) {
       await query(
         `INSERT INTO loss_log (id, order_id, order_no, customer_id, customer_name,
-           item_code, item_name, missing_qty, missing_charge_rate, total_loss_amount, recorded_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+           item_code, item_name, missing_dish_qty, missing_bowl_qty, dish_missing_rate, bowl_missing_rate, total_loss_amount, recorded_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [`loss-${id}-${item.inventoryId}`, id, order.order_no, order.customer_id, order.customer_name,
-         item.inventoryCode, item.inventoryName, missingQty, item.missingChargeRate, addedMissingCharge, stamp],
+         item.inventoryCode, item.inventoryName, missingDish, missingBowl, item.dishMissingRate, item.bowlMissingRate, addedMissingCharge, stamp],
       );
     }
   }
@@ -541,12 +603,12 @@ app.post('/api/orders/:id/settle', async (req, res) => {
 });
 
 // ----------------------------
-// Seed ΓÇö loads the sample dataset when tables are empty
+// Seed — loads the sample dataset when tables are empty
 // ----------------------------
 app.post('/api/seed', async (_req, res) => {
   const [{ count: customerCount }] = await query<{ count: string }>('SELECT COUNT(*)::text AS count FROM customers');
   if (Number(customerCount) > 0) {
-    return res.json({ seeded: false, message: 'Database already has data ΓÇö seed skipped' });
+    return res.json({ seeded: false, message: 'Database already has data — seed skipped' });
   }
 
   const customers = buildSeedCustomers();
@@ -556,9 +618,9 @@ app.post('/api/seed', async (_req, res) => {
 
   for (const inv of inventory) {
     await query(
-      `INSERT INTO inventory (id, code, name, total_qty, available_qty, rented_price, missing_charge, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-      [inv.id, inv.code, inv.name, inv.totalQty, inv.availableQty, inv.rentedPrice, inv.missingCharge, inv.createdAt],
+      `INSERT INTO inventory (id, code, name, dish_qty, bowl_qty, combined_rate_per_pc, dish_missing_rate, bowl_missing_rate, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+      [inv.id, inv.code, inv.name, inv.dishQty, inv.bowlQty, inv.combinedRatePerPc, inv.dishMissingRate, inv.bowlMissingRate, inv.createdAt],
     );
   }
   for (const c of customers) {
@@ -580,21 +642,22 @@ app.post('/api/seed', async (_req, res) => {
     for (const item of o.items) {
       await query(
         `INSERT INTO order_items (order_id, inventory_id, inventory_code, inventory_name,
-           rented_qty, returned_good_qty, missing_qty, missing_charge_rate, added_missing_charge, rented_price)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+           rented_dish_qty, rented_bowl_qty, returned_good_dish_qty, returned_good_bowl_qty,
+           missing_dish_qty, missing_bowl_qty, dish_missing_rate, bowl_missing_rate, added_missing_charge, combined_rate_per_pc)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
         [o.id, item.inventoryId, item.inventoryCode, item.inventoryName,
-         item.rentedQty, item.returnedGoodQty, item.missingQty, item.missingChargeRate,
-         item.addedMissingCharge, item.rentedPrice],
+         item.rentedDishQty, item.rentedBowlQty, item.returnedGoodDishQty, item.returnedGoodBowlQty,
+         item.missingDishQty, item.missingBowlQty, item.dishMissingRate, item.bowlMissingRate, item.addedMissingCharge, item.combinedRatePerPc],
       );
     }
   }
   for (const l of lossLog) {
     await query(
       `INSERT INTO loss_log (id, order_id, order_no, customer_id, customer_name,
-         item_code, item_name, missing_qty, missing_charge_rate, total_loss_amount, recorded_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+         item_code, item_name, missing_dish_qty, missing_bowl_qty, dish_missing_rate, bowl_missing_rate, total_loss_amount, recorded_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [l.id, l.orderId, l.orderNo, l.customerId, l.customerName, l.itemCode, l.itemName,
-       l.missingQty, l.missingChargeRate, l.totalLossAmount, l.recordedAt],
+       l.missingDishQty, l.missingBowlQty, l.dishMissingRate, l.bowlMissingRate, l.totalLossAmount, l.recordedAt],
     );
   }
   res.json({ seeded: true, message: 'Sample dataset loaded' });
@@ -607,16 +670,25 @@ app.get('/api/dashboard', async (_req, res) => {
   const orders = await query<{ status: string; balance_due: number; grand_total: number }>(
     'SELECT status, balance_due, grand_total FROM orders',
   );
-  const inv = await query<{ total_qty: number; available_qty: number }>(
-    'SELECT total_qty, available_qty FROM inventory',
+  const inv = await query<{ dish_qty: number; bowl_qty: number }>(
+    'SELECT dish_qty, bowl_qty FROM inventory',
   );
   let itemsOut = 0;
   let itemsAvailable = 0;
   let lowStockCount = 0;
   for (const i of inv) {
-    itemsOut += Number(i.total_qty) - Number(i.available_qty);
-    itemsAvailable += Number(i.available_qty);
-    if (Number(i.available_qty) < Math.max(20, Number(i.total_qty) * 0.2)) lowStockCount += 1;
+    // Note: we don't have total owned here, so we approximate low stock based on available
+    itemsAvailable += Number(i.dish_qty) + Number(i.bowl_qty);
+    // itemsOut would need to be computed from orders, skip for dashboard
+    if (Number(i.dish_qty) < 20 || Number(i.bowl_qty) < 20) lowStockCount += 1;
+  }
+  // Compute itemsOut from live orders
+  const liveOrders = await query<OrderRow>("SELECT * FROM orders WHERE status = ANY($1)", [LIVE_STATUSES]);
+  for (const o of liveOrders) {
+    const oi = await loadOrderItems(o.id);
+    for (const item of oi) {
+      itemsOut += item.rentedDishQty + item.rentedBowlQty;
+    }
   }
   res.json({
     totalRevenue: orders.reduce((s, o) => s + Number(o.grand_total), 0),
@@ -632,7 +704,7 @@ app.get('/api/dashboard', async (_req, res) => {
 
 app.get('/api/top-rented', async (_req, res) => {
   const rows = await query<{ code: string; name: string; qty: number }>(
-    `SELECT i.code, i.name, SUM(oi.rented_qty) AS qty
+    `SELECT i.code, i.name, SUM(oi.rented_dish_qty + oi.rented_bowl_qty) AS qty
        FROM order_items oi JOIN inventory i ON i.id = oi.inventory_id
       GROUP BY i.code, i.name ORDER BY qty DESC LIMIT 6`,
   );
@@ -648,11 +720,7 @@ app.get('/api/top-rented', async (_req, res) => {
 });
 
 app.get('/api/loss-log', async (_req, res) => {
-  const rows = await query<{
-    id: string; order_id: string; order_no: string; customer_id: string; customer_name: string;
-    item_code: string; item_name: string; missing_qty: number; missing_charge_rate: number;
-    total_loss_amount: number; recorded_at: string;
-  }>('SELECT * FROM loss_log ORDER BY recorded_at DESC');
+  const rows = await query<LossLogRow>('SELECT * FROM loss_log ORDER BY recorded_at DESC');
   res.json(
     rows.map((r) => ({
       id: r.id,
@@ -662,8 +730,10 @@ app.get('/api/loss-log', async (_req, res) => {
       customerName: r.customer_name,
       itemCode: r.item_code,
       itemName: r.item_name,
-      missingQty: Number(r.missing_qty),
-      missingChargeRate: Number(r.missing_charge_rate),
+      missingDishQty: Number(r.missing_dish_qty),
+      missingBowlQty: Number(r.missing_bowl_qty),
+      dishMissingRate: Number(r.dish_missing_rate),
+      bowlMissingRate: Number(r.bowl_missing_rate),
       totalLossAmount: Number(r.total_loss_amount),
       recordedAt: r.recorded_at,
     })),

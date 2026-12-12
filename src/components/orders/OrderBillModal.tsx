@@ -1,5 +1,5 @@
 // ===========================
-// Order Bill — printable invoice preview
+// Order Bill — printable invoice preview (Dish & Bowl)
 // ===========================
 
 "use client";
@@ -82,40 +82,45 @@ export default function OrderBillModal({ orderId, onClose }: OrderBillModalProps
               <tr>
                 <th>Code</th>
                 <th>Item</th>
-                <th className="text-center">Qty</th>
-                <th className="text-right">Rent ₹/day</th>
+                <th className="text-center">Dish Qty</th>
+                <th className="text-center">Bowl Qty</th>
+                <th className="text-right">Rate ₹/pc/day</th>
                 <th className="text-center">Days</th>
                 <th className="text-right">Amount</th>
               </tr>
             </thead>
             <tbody>
-              {order.items.map((item) => (
-                <tr key={item.inventoryId}>
-                  <td><span className="inventory-item-code">{item.inventoryCode}</span></td>
-                  <td>{item.inventoryName}</td>
-                  <td className="text-center tabular-nums">{item.rentedQty}</td>
-                  <td className="text-right tabular-nums">{formatCurrency(item.rentedPrice)}</td>
-                  <td className="text-center tabular-nums">{order.durationDays}</td>
-                  <td className="text-right tabular-nums">
-                    {formatCurrency(item.rentedQty * item.rentedPrice * order.durationDays)}
-                  </td>
-                </tr>
-              ))}
-              {order.items.some((i) => i.missingQty > 0) && (
+              {order.items.map((item) => {
+                const totalPieces = item.rentedDishQty + item.rentedBowlQty;
+                const amount = totalPieces * item.combinedRatePerPc * order.durationDays;
+                return (
+                  <tr key={item.inventoryId}>
+                    <td><span className="inventory-item-code">{item.inventoryCode}</span></td>
+                    <td>{item.inventoryName}</td>
+                    <td className="text-center tabular-nums">{item.rentedDishQty}</td>
+                    <td className="text-center tabular-nums">{item.rentedBowlQty}</td>
+                    <td className="text-right tabular-nums">{formatCurrency(item.combinedRatePerPc)}</td>
+                    <td className="text-center tabular-nums">{order.durationDays}</td>
+                    <td className="text-right tabular-nums">{formatCurrency(amount)}</td>
+                  </tr>
+                );
+              })}
+              {order.items.some((i) => i.missingDishQty > 0 || i.missingBowlQty > 0) && (
                 <>
                   <tr>
-                    <td colSpan={6} className="text-caption" style={{ background: 'var(--bg-subtle)' }}>
+                    <td colSpan={7} className="text-caption" style={{ background: 'var(--bg-subtle)' }}>
                       Missing / Damaged Charges
                     </td>
                   </tr>
                   {order.items
-                    .filter((i) => i.missingQty > 0)
+                    .filter((i) => i.missingDishQty > 0 || i.missingBowlQty > 0)
                     .map((item) => (
                       <tr key={`missing-${item.inventoryId}`}>
                         <td><span className="inventory-item-code">{item.inventoryCode}</span></td>
                         <td>{item.inventoryName} — missing</td>
-                        <td className="text-center tabular-nums">{item.missingQty}</td>
-                        <td className="text-right tabular-nums">{formatCurrency(item.missingChargeRate)}</td>
+                        <td className="text-center tabular-nums" style={{ color: 'var(--badge-kumkum)' }}>{item.missingDishQty}</td>
+                        <td className="text-center tabular-nums" style={{ color: 'var(--badge-kumkum)' }}>{item.missingBowlQty}</td>
+                        <td className="text-right tabular-nums">{formatCurrency(item.dishMissingRate)} / {formatCurrency(item.bowlMissingRate)}</td>
                         <td className="text-center tabular-nums">—</td>
                         <td className="text-right tabular-nums" style={{ color: 'var(--badge-kumkum)', fontWeight: 600 }}>
                           +{formatCurrency(item.addedMissingCharge)}
@@ -153,7 +158,7 @@ export default function OrderBillModal({ orderId, onClose }: OrderBillModalProps
 
         <p className="bill-terms">
           Rentals are charged per piece per day. Missing or damaged pieces are charged at the per-piece
-          replacement rate. Please settle the outstanding balance before your next booking.
+          replacement rate (separate rates for dishes and bowls). Please settle the outstanding balance before your next booking.
         </p>
       </div>
     </Modal>

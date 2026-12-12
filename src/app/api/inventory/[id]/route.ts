@@ -8,10 +8,11 @@ function mapInventory(r: any) {
     id: r.id,
     code: r.code,
     name: r.name,
-    totalQty: Number(r.total_qty),
-    availableQty: Number(r.available_qty),
-    rentedPrice: Number(r.rented_price),
-    missingCharge: Number(r.missing_charge),
+    dishQty: Number(r.dish_qty),
+    bowlQty: Number(r.bowl_qty),
+    combinedRatePerPc: Number(r.combined_rate_per_pc),
+    dishMissingRate: Number(r.dish_missing_rate),
+    bowlMissingRate: Number(r.bowl_missing_rate),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -26,23 +27,38 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   try {
     const { id } = await params;
     const body = await request.json();
-    const { code, name, totalQty, rentedPrice, missingCharge } = body;
+    const { code, name, dishQty, bowlQty, combinedRatePerPc, dishMissingRate, bowlMissingRate } = body;
+    
     const patch: Record<string, unknown> = {};
     if (code) patch.code = code;
     if (name) patch.name = name;
-    if (totalQty !== undefined) patch.totalQty = totalQty;
-    if (rentedPrice !== undefined) patch.rentedPrice = rentedPrice;
-    if (missingCharge !== undefined) patch.missingCharge = missingCharge;
+    if (dishQty !== undefined) patch.dishQty = dishQty;
+    if (bowlQty !== undefined) patch.bowlQty = bowlQty;
+    if (combinedRatePerPc !== undefined) patch.combinedRatePerPc = combinedRatePerPc;
+    if (dishMissingRate !== undefined) patch.dishMissingRate = dishMissingRate;
+    if (bowlMissingRate !== undefined) patch.bowlMissingRate = bowlMissingRate;
+    
     if (Object.keys(patch).length === 0) return corsResponse({ error: 'No valid fields to update' }, { status: 400 });
+    
     const setClause = Object.keys(patch).map((k, i) => {
-      const colMap: Record<string, string> = { code: 'code', name: 'name', totalQty: 'total_qty', rentedPrice: 'rented_price', missingCharge: 'missing_charge' };
+      const colMap: Record<string, string> = { 
+        code: 'code', 
+        name: 'name', 
+        dishQty: 'dish_qty', 
+        bowlQty: 'bowl_qty',
+        combinedRatePerPc: 'combined_rate_per_pc',
+        dishMissingRate: 'dish_missing_rate',
+        bowlMissingRate: 'bowl_missing_rate'
+      };
       return `${colMap[k]} = $${i + 2}`;
     }).join(', ');
+    
     const values = [id, ...Object.values(patch)];
     const result = await query<any>(
       `UPDATE public.inventory SET ${setClause}, updated_at = $${values.length + 1} WHERE id = $1 RETURNING *`,
       [...values, new Date().toISOString()],
     );
+    
     if (result.length === 0) return corsResponse({ error: 'Item not found' }, { status: 404 });
     return corsResponse(mapInventory(result[0]));
   } catch (e) {

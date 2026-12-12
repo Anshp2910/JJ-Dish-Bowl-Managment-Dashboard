@@ -15,6 +15,7 @@ import {
   TriangleAlert,
   ArrowRight,
   FileText,
+  Utensils,
 } from 'lucide-react';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import {
@@ -66,7 +67,7 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
   const order = useStoreData(() => getOrder(orderId));
   const lossEntries = useStoreData(() => getLossLog().filter((l) => l.orderId === orderId));
   const toast = useToast();
-  const [edits, setEdits] = useState<Record<string, number>>({});
+  const [edits, setEdits] = useState<Record<string, { dish: number; bowl: number }>>({});
   const [ackAction, setAckAction] = useState<'confirm' | 'settle' | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -85,14 +86,19 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
     return order.items.map((item) => {
       // Pre-confirmation the audit input defaults to the full rented qty;
       // after confirmation it reflects the inspected (persisted) count.
-      const defaultReturned = isAuditable ? item.rentedQty : item.returnedGoodQty;
-      const returnedGood = edits[item.inventoryId] ?? defaultReturned;
-      const missingQty = Math.max(0, item.rentedQty - returnedGood);
+      const defaultReturnedDish = isAuditable ? item.rentedDishQty : item.returnedGoodDishQty;
+      const defaultReturnedBowl = isAuditable ? item.rentedBowlQty : item.returnedGoodBowlQty;
+      const returnedGoodDish = edits[item.inventoryId]?.dish ?? defaultReturnedDish;
+      const returnedGoodBowl = edits[item.inventoryId]?.bowl ?? defaultReturnedBowl;
+      const missingDishQty = Math.max(0, item.rentedDishQty - returnedGoodDish);
+      const missingBowlQty = Math.max(0, item.rentedBowlQty - returnedGoodBowl);
       return {
         item,
-        returnedGood,
-        missingQty,
-        addedCharge: missingQty * item.missingChargeRate,
+        returnedGoodDish,
+        returnedGoodBowl,
+        missingDishQty,
+        missingBowlQty,
+        addedCharge: missingDishQty * item.dishMissingRate + missingBowlQty * item.bowlMissingRate,
       };
     });
   }, [order, edits, isAuditable]);
@@ -102,15 +108,19 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
   const missingTotal = isAuditable
     ? rows.reduce((sum, r) => sum + r.addedCharge, 0)
     : (order?.missingDamageTotal ?? 0);
-  const missingPcs = isAuditable
-    ? rows.reduce((sum, r) => sum + r.missingQty, 0)
-    : (order?.items.reduce((sum, i) => sum + i.missingQty, 0) ?? 0);
+  const missingDishPcs = isAuditable
+    ? rows.reduce((sum, r) => sum + r.missingDishQty, 0)
+    : (order?.items.reduce((sum, i) => sum + i.missingDishQty, 0) ?? 0);
+  const missingBowlPcs = isAuditable
+    ? rows.reduce((sum, r) => sum + r.missingBowlQty, 0)
+    : (order?.items.reduce((sum, i) => sum + i.missingBowlQty, 0) ?? 0);
   const grandTotal = (order?.baseRentalTotal ?? 0) + missingTotal;
   const balanceDue = Math.max(0, grandTotal - (order?.advancePaid ?? 0));
 
-  const handleReturnQtyChange = (item: OrderItem, value: number) => {
-    const clamped = Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), item.rentedQty);
-    setEdits((prev) => ({ ...prev, [item.inventoryId]: clamped }));
+  const handleReturnQtyChange = (item: OrderItem, field: 'dish' | 'bowl', value: number) => {
+    const maxVal = field === 'dish' ? item.rentedDishQty : item.rentedBowlQty;
+    const clamped = Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), maxVal);
+    setEdits((prev) => ({ ...prev, [item.inventoryId]: { ...prev[item.inventoryId], [field]: clamped } }));
   };
 
   const runPrimaryAction = async () => {
@@ -137,11 +147,10 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
       setBusy(true);
       const result = await confirmReturn(
         order.id,
-        // Send the same quantities the audit table displays (unedited rows
-        // default to the full rented quantity pre-confirmation).
         rows.map((r) => ({
           inventoryId: r.item.inventoryId,
-          returnedGoodQty: r.returnedGood,
+          returnedGoodDishQty: r.returnedGoodDish,
+          returnedGoodBowlQty: r.returnedGoodBowl,
         })),
       );
       setBusy(false);
@@ -191,16 +200,16 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
     order.status === 'BOOKED'
       ? 'Mark Out for Delivery'
       : order.status === 'OUT_FOR_DELIVERY' || order.status === 'OVERDUE'
-        ? 'Move to Return Inspection'
-        : order.status === 'RETURN_INSPECTION'
-          ? ackAction === 'confirm'
-            ? 'Confirm — record charges'
-            : 'Confirm Return'
-          : awaitingSettlement
-            ? ackAction === 'settle'
-              ? 'Confirm — mark settled'
-              : 'Record Payment & Settle'
-            : 'Order closed';
+      ? 'Move to Return Inspection'
+      : order.status === 'RETURN_INSPECTION'
+      ? ackAction === 'confirm'
+        ? 'Confirm — record charges'
+        : 'Confirm Return'
+      : awaitingSettlement
+      ? ackAction === 'settle'
+        ? 'Confirm — mark settled'
+        : 'Record Payment & Settle'
+      : 'Order closed';
 
   return (
     <Modal
@@ -308,8 +317,8 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
             {order.status === 'BOOKED'
               ? 'Locked until dispatch'
               : isAuditable
-                ? 'Editable'
-                : 'Confirmed — read only'}
+              ? 'Editable'
+              : 'Confirmed — read only'}
           </span>
         </div>
         <div className="table-wrapper">
@@ -317,15 +326,19 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
             <thead>
               <tr>
                 <th>Item Code & Name</th>
-                <th className="text-center">Rented Qty</th>
-                <th className="text-center">Returned Good Qty</th>
-                <th className="text-center">Missing / Damaged</th>
-                <th className="text-right">Missing Rate (₹/pc)</th>
+                <th className="text-center">Rented Dishes</th>
+                <th className="text-center">Rented Bowls</th>
+                <th className="text-center">Returned Good Dishes</th>
+                <th className="text-center">Returned Good Bowls</th>
+                <th className="text-center">Missing Dishes</th>
+                <th className="text-center">Missing Bowls</th>
+                <th className="text-right">Dish Miss Rate (₹/pc)</th>
+                <th className="text-right">Bowl Miss Rate (₹/pc)</th>
                 <th className="text-right">Added Missing Charge</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ item, returnedGood, missingQty, addedCharge }) => (
+              {rows.map(({ item, returnedGoodDish, returnedGoodBowl, missingDishQty, missingBowlQty, addedCharge }) => (
                 <tr key={item.inventoryId}>
                   <td>
                     <div className="audit-item-cell">
@@ -333,20 +346,36 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
                       <span style={{ fontWeight: 500 }}>{item.inventoryName}</span>
                     </div>
                   </td>
-                  <td className="text-center tabular-nums audit-readonly">{item.rentedQty}</td>
+                  <td className="text-center tabular-nums audit-readonly">{item.rentedDishQty}</td>
+                  <td className="text-center tabular-nums audit-readonly">{item.rentedBowlQty}</td>
                   <td className="text-center">
                     {isAuditable ? (
                       <input
                         type="number"
                         className="form-input audit-qty-input"
-                        value={returnedGood}
+                        value={returnedGoodDish}
                         min={0}
-                        max={item.rentedQty}
-                        onChange={(e) => handleReturnQtyChange(item, parseInt(e.target.value, 10) || 0)}
-                        aria-label={`Returned good quantity for ${item.inventoryName}`}
+                        max={item.rentedDishQty}
+                        onChange={(e) => handleReturnQtyChange(item, 'dish', parseInt(e.target.value, 10) || 0)}
+                        aria-label={`Returned good dish quantity for ${item.inventoryName}`}
                       />
                     ) : (
-                      <span className="tabular-nums" style={{ fontWeight: 600 }}>{returnedGood}</span>
+                      <span className="tabular-nums" style={{ fontWeight: 600 }}>{returnedGoodDish}</span>
+                    )}
+                  </td>
+                  <td className="text-center">
+                    {isAuditable ? (
+                      <input
+                        type="number"
+                        className="form-input audit-qty-input"
+                        value={returnedGoodBowl}
+                        min={0}
+                        max={item.rentedBowlQty}
+                        onChange={(e) => handleReturnQtyChange(item, 'bowl', parseInt(e.target.value, 10) || 0)}
+                        aria-label={`Returned good bowl quantity for ${item.inventoryName}`}
+                      />
+                    ) : (
+                      <span className="tabular-nums" style={{ fontWeight: 600 }}>{returnedGoodBowl}</span>
                     )}
                   </td>
                   <td className="text-center">
@@ -354,16 +383,31 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
                       className="tabular-nums"
                       style={{
                         fontWeight: 700,
-                        color: missingQty > 0 ? 'var(--badge-kumkum)' : 'var(--text-secondary)',
+                        color: missingDishQty > 0 ? 'var(--badge-kumkum)' : 'var(--text-secondary)',
                       }}
                     >
-                      {missingQty}
+                      {missingDishQty}
                     </span>
-                    {missingQty > 0 && (
+                    {missingDishQty > 0 && (
                       <span className="badge badge-kumkum audit-missing-badge">Missing</span>
                     )}
                   </td>
-                  <td className="text-right tabular-nums">{formatCurrency(item.missingChargeRate)}</td>
+                  <td className="text-center">
+                    <span
+                      className="tabular-nums"
+                      style={{
+                        fontWeight: 700,
+                        color: missingBowlQty > 0 ? 'var(--badge-kumkum)' : 'var(--text-secondary)',
+                      }}
+                    >
+                      {missingBowlQty}
+                    </span>
+                    {missingBowlQty > 0 && (
+                      <span className="badge badge-kumkum audit-missing-badge">Missing</span>
+                    )}
+                  </td>
+                  <td className="text-right tabular-nums">{formatCurrency(item.dishMissingRate)}</td>
+                  <td className="text-right tabular-nums">{formatCurrency(item.bowlMissingRate)}</td>
                   <td className="text-right tabular-nums" style={{ fontWeight: 600 }}>
                     {addedCharge > 0 ? `+${formatCurrency(addedCharge)}` : '—'}
                   </td>
@@ -393,8 +437,10 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
           <div className="payment-summary-row danger">
             <span className="payment-summary-label">
               Added Missing / Damage Charges
-              {missingPcs > 0 && (
-                <span className="payment-summary-badge">{missingPcs} missing pcs</span>
+              {((isAuditable ? rows.reduce((sum, r) => sum + r.missingDishQty, 0) : (order?.items.reduce((sum, i) => sum + i.missingDishQty, 0) ?? 0)) + (isAuditable ? rows.reduce((sum, r) => sum + r.missingBowlQty, 0) : (order?.items.reduce((sum, i) => sum + i.missingBowlQty, 0) ?? 0))) > 0 && (
+                <span className="payment-summary-badge">
+                  {(isAuditable ? rows.reduce((sum, r) => sum + r.missingDishQty, 0) : (order?.items.reduce((sum, i) => sum + i.missingDishQty, 0) ?? 0)) + (isAuditable ? rows.reduce((sum, r) => sum + r.missingBowlQty, 0) : (order?.items.reduce((sum, i) => sum + i.missingBowlQty, 0) ?? 0))} missing pcs
+                </span>
               )}
             </span>
             <span className="payment-summary-value tabular-nums">
@@ -447,8 +493,15 @@ export default function OrderTrackingModal({ orderId, onClose, onViewBill }: Ord
                     <strong>{entry.itemCode}</strong> — {entry.itemName}
                   </div>
                   <div className="history-item-row">
-                    Missing: <strong>{entry.missingQty} pcs</strong> × {formatCurrency(entry.missingChargeRate)} ={' '}
-                    <strong>{formatCurrency(entry.totalLossAmount)}</strong>
+                    Missing Dishes: <strong>{entry.missingDishQty} pcs</strong> × {formatCurrency(entry.dishMissingRate)} ={' '}
+                    <strong>{formatCurrency(entry.missingDishQty * entry.dishMissingRate)}</strong>
+                  </div>
+                  <div className="history-item-row">
+                    Missing Bowls: <strong>{entry.missingBowlQty} pcs</strong> × {formatCurrency(entry.bowlMissingRate)} ={' '}
+                    <strong>{formatCurrency(entry.missingBowlQty * entry.bowlMissingRate)}</strong>
+                  </div>
+                  <div className="history-item-row">
+                    Total Loss: <strong>{formatCurrency(entry.totalLossAmount)}</strong>
                   </div>
                 </div>
               </div>

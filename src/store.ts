@@ -98,12 +98,26 @@ function cachedState(): StoreState {
     const raw = localStorage.getItem(CACHE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as StoreState;
-      if (parsed && Array.isArray(parsed.inventory) && Array.isArray(parsed.orders)) return parsed;
+      if (parsed && Array.isArray(parsed.inventory) && Array.isArray(parsed.orders)) {
+        // Cast status to OrderStatus for cached orders
+        const orders: RentalOrder[] = parsed.orders.map((o) => ({
+          ...o,
+          status: o.status as OrderStatus,
+        }));
+        return { ...parsed, orders };
+      }
     }
   } catch {
     // ignore corrupted cache
   }
   return emptyState();
+}
+
+function castOrders(orders: any[]): RentalOrder[] {
+  return orders.map((o) => ({
+    ...o,
+    status: o.status as OrderStatus,
+  }));
 }
 
 let state: StoreState = cachedState();
@@ -186,13 +200,18 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
 
 async function fetchAll(): Promise<StoreState | null> {
   try {
-    const [inventory, customers, orders, lossLog] = await Promise.all([
-      apiFetch<InventoryItem[]>('/inventory'),
+    const [inventoryRaw, customers, ordersRaw, lossLogRaw] = await Promise.all([
+      apiFetch<any[]>('/inventory'),
       apiFetch<Customer[]>('/customers'),
-      apiFetch<RentalOrder[]>('/orders'),
+      apiFetch<any[]>('/orders'),
       apiFetch<LossLogEntry[]>('/loss-log'),
     ]);
-    return { inventory, customers, orders, lossLog };
+    // Cast status to OrderStatus since API returns string
+    const orders: RentalOrder[] = ordersRaw.map((o) => ({
+      ...o,
+      status: o.status as OrderStatus,
+    }));
+    return { inventory: inventoryRaw, customers, orders, lossLog: lossLogRaw };
   } catch {
     return null;
   }
@@ -211,7 +230,7 @@ export async function init(): Promise<void> {
 }
 
 /** Re-read everything from the API after a successful mutation. */
-async function refresh(): Promise<void> {
+export async function refresh(): Promise<void> {
   const fresh = await fetchAll();
   if (fresh) {
     connection = 'online';
@@ -260,9 +279,11 @@ export function getInventoryItem(id: string): InventoryItem | undefined {
 export async function addInventory(input: {
   code: string;
   name: string;
-  totalQty: number;
-  rentedPrice: number;
-  missingCharge: number;
+  dishQty: number;
+  bowlQty: number;
+  combinedRatePerPc: number;
+  dishMissingRate: number;
+  bowlMissingRate: number;
 }): Promise<Result<InventoryItem>> {
   const offline = requireOnline();
   if (offline) return offline;
@@ -280,7 +301,7 @@ export async function addInventory(input: {
 
 export async function updateInventory(
   id: string,
-  patch: Partial<Pick<InventoryItem, 'code' | 'name' | 'totalQty' | 'rentedPrice' | 'missingCharge'>>,
+  patch: Partial<Pick<InventoryItem, 'code' | 'name' | 'dishQty' | 'bowlQty' | 'combinedRatePerPc' | 'dishMissingRate' | 'bowlMissingRate'>>,
 ): Promise<Result<InventoryItem>> {
   const offline = requireOnline();
   if (offline) return offline;
@@ -393,7 +414,7 @@ export async function createOrder(input: {
   customerAddress: string;
   orderDate: string;
   returnDate: string;
-  items: Array<{ inventoryId: string; rentedQty: number }>;
+  items: Array<{ inventoryId: string; rentedDishQty: number; rentedBowlQty: number }>;
   advancePaid: number;
 }): Promise<Result<RentalOrder>> {
   if (input.items.length === 0) return resultErr('Add at least one item to the order');
@@ -441,7 +462,7 @@ export async function advanceOrderStatus(id: string): Promise<Result<RentalOrder
 /** Confirm the return inspection: restock good pcs, charge missing pcs, log losses. */
 export async function confirmReturn(
   id: string,
-  returnDetails: Array<{ inventoryId: string; returnedGoodQty: number }>,
+  returnDetails: Array<{ inventoryId: string; returnedGoodDishQty: number; returnedGoodBowlQty: number }>,
 ): Promise<Result<RentalOrder>> {
   const offline = requireOnline();
   if (offline) return offline;
@@ -497,17 +518,34 @@ export function getCustomerSummaries(): CustomerSummary[] {
 
 export function getInventorySummaries(): InventorySummary[] {
   return state.inventory.map((item) => {
-    const outOnRent = item.totalQty - item.availableQty;
+    // Calculate out on rent by checking orders that have this inventory item
+    let outOnRentDish = 0;
+    let outOnRentBowl = 0;
+    for (const order of state.orders) {
+      if (!['BOOKED', 'OUT_FOR_DELIVERY', 'RETURN_INSPECTION', 'OVERDUE'].includes(order.status)) continue;
+      for (const orderItem of order.items) {
+        if (orderItem.inventoryId === item.id) {
+          outOnRentDish += orderItem.rentedDishQty;
+          outOnRentBowl += orderItem.rentedBowlQty;
+        }
+      }
+    }
+    const totalDishQty = item.dishQty + outOnRentDish;
+    const totalBowlQty = item.bowlQty + outOnRentBowl;
     return {
       id: item.id,
       code: item.code,
       name: item.name,
-      totalQty: item.totalQty,
-      outOnRent,
-      availableQty: item.availableQty,
-      rentedPrice: item.rentedPrice,
-      missingCharge: item.missingCharge,
-      lowStock: item.availableQty < Math.max(20, item.totalQty * 0.2),
+      totalDishQty,
+      totalBowlQty,
+      dishOutOnRent: outOnRentDish,
+      bowlOutOnRent: outOnRentBowl,
+      dishQty: item.dishQty,
+      bowlQty: item.bowlQty,
+      combinedRatePerPc: item.combinedRatePerPc,
+      dishMissingRate: item.dishMissingRate,
+      bowlMissingRate: item.bowlMissingRate,
+      lowStock: item.dishQty < Math.max(20, item.dishQty * 0.2) || item.bowlQty < Math.max(20, item.bowlQty * 0.2),
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     };
@@ -526,7 +564,7 @@ export function getOrderListViewItems(): OrderListViewItem[] {
       orderDate: order.orderDate,
       returnDate: order.returnDate,
       durationDays: order.durationDays,
-      itemsSummary: order.items.map((i) => `${i.inventoryCode} × ${i.rentedQty}`).join(', '),
+      itemsSummary: order.items.map((i) => `${i.inventoryCode} × (${i.rentedDishQty}D+${i.rentedBowlQty}B)`).join(', '),
       baseTotal: order.baseRentalTotal,
       missingDamageExtra: order.missingDamageTotal,
       grandTotal: order.grandTotal,
@@ -543,17 +581,19 @@ export function getDashboardKPIs(): DashboardKPIs {
   let itemsAvailable = 0;
   let lowStockCount = 0;
   for (const inv of state.inventory) {
-    itemsOut += inv.totalQty - inv.availableQty;
-    itemsAvailable += inv.availableQty;
-    if (inv.availableQty < Math.max(20, inv.totalQty * 0.2)) lowStockCount += 1;
+    const outDish = inv.dishQty - inv.dishQty;
+    const outBowl = inv.bowlQty - inv.bowlQty;
+    itemsOut += outDish + outBowl;
+    itemsAvailable += inv.dishQty + inv.bowlQty;
+    if (inv.dishQty < Math.max(20, inv.dishQty * 0.2) || inv.bowlQty < Math.max(20, inv.bowlQty * 0.2)) lowStockCount += 1;
   }
   return {
     totalRevenue: state.orders.reduce((sum, o) => sum + o.grandTotal, 0),
     activeOrdersOut: state.orders.filter((o) =>
-      ['BOOKED', 'OUT_FOR_DELIVERY'].includes(getEffectiveStatus(o)),
+      ['BOOKED', 'OUT_FOR_DELIVERY'].includes(o.status),
     ).length,
     pendingBalanceDues: state.orders
-      .filter((o) => getEffectiveStatus(o) !== 'SETTLED')
+      .filter((o) => o.status !== 'SETTLED')
       .reduce((sum, o) => sum + o.balanceDue, 0),
     itemsOut,
     itemsAvailable,
@@ -568,7 +608,7 @@ export function getTopRentedItems(): TopRentedItem[] {
       if (!counts[item.inventoryCode]) {
         counts[item.inventoryCode] = { count: 0, name: item.inventoryName, code: item.inventoryCode };
       }
-      counts[item.inventoryCode].count += item.rentedQty;
+      counts[item.inventoryCode].count += item.rentedDishQty + item.rentedBowlQty;
     }
   }
   const items = Object.values(counts).sort((a, b) => b.count - a.count).slice(0, 6);
