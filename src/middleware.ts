@@ -1,14 +1,19 @@
 // ===========================
-// Middleware — Authentication & Security
+// Middleware - Authentication, Security & Rate Limiting
 // ===========================
+
+export const runtime = 'nodejs';
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { auth } from '@/lib/auth';
+import { rateLimitMiddleware } from '@/middleware-rate-limit';
 
 // Public paths that don't require authentication
 const publicPaths = [
   '/login',
   '/api/auth',
+  '/forgot-password',
   '/legal',
   '/favicon.ico',
   '/robots.txt',
@@ -43,7 +48,7 @@ function addSecurityHeaders(response: NextResponse) {
   return response;
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Handle CORS preflight
@@ -60,6 +65,12 @@ export function middleware(request: NextRequest) {
     });
   }
 
+  // Apply rate limiting first
+  const rateLimitResponse = await rateLimitMiddleware(request);
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   // Add security headers to all responses
   const response = NextResponse.next();
   addSecurityHeaders(response);
@@ -72,27 +83,19 @@ export function middleware(request: NextRequest) {
     response.headers.set('Access-Control-Allow-Credentials', 'true');
   }
 
-  // Allow public paths
+  // Allow public paths - skip auth check for these
   if (publicPaths.some(path => pathname === path || pathname.startsWith(path + '/'))) {
     return response;
   }
 
-  // Check for auth token
-  const token = request.cookies.get('auth_token')?.value;
-  const userEmail = request.cookies.get('user_email')?.value;
+  // For protected paths, we'll let the page components handle auth
+  // The middleware just adds headers and rate limiting
+  // Auth check is done in the page components via useSession or getServerSession
 
-  // If no auth, redirect to login
-  if (!token || !userEmail) {
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirect', pathname);
-    const redirectResponse = NextResponse.redirect(loginUrl);
-    addSecurityHeaders(redirectResponse);
-    return redirectResponse;
-  }
-
-  // Token exists - add user info to headers for API routes
+  // Add user info to headers for API routes (will be empty if not authenticated)
   if (pathname.startsWith('/api/')) {
-    response.headers.set('x-user-email', userEmail);
+    response.headers.set('x-user-email', '');
+    response.headers.set('x-user-id', '');
   }
 
   return response;

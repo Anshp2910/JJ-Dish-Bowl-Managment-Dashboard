@@ -1,5 +1,5 @@
 // ===========================
-// Login Form — Client Component
+// Login Form - Client Component using Custom Auth
 // ===========================
 
 "use client";
@@ -18,14 +18,12 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string>('');
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState<string>('');
 
   const validateEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setSuccess('');
 
     if (!email.trim()) {
       setError('Email address is required');
@@ -47,29 +45,24 @@ export default function LoginForm() {
     setLoading(true);
 
     try {
-      // In production, this would call your auth API
-      // const res = await fetch('/api/auth/signin', {
-      //   method: 'POST',
-      //   headers: { 'Content-Type': 'application/json' },
-      //   body: JSON.stringify({ email, password }),
-      // });
-      
-      // Simulated auth for demo - replace with real API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // For demo purposes only - remove in production
-      if (email === 'admin@jayjalaram.example.in' && password === 'admin123') {
-        document.cookie = "auth_token=demo-token; path=/; max-age=604800; SameSite=Lax; Secure";
-        document.cookie = `user_email=${encodeURIComponent(email)}; path=/; max-age=604800; SameSite=Lax; Secure`;
-        setSuccess('Sign in successful! Redirecting...');
-        setTimeout(() => {
-          router.push(redirect);
-          router.refresh();
-        }, 800);
-      } else {
-        setError('Invalid email or password. Please try again.');
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || 'Invalid email or password. Please try again.');
         setLoading(false);
+        return;
       }
+
+      router.push(redirect);
+      router.refresh();
     } catch {
       setError('An error occurred. Please try again.');
       setLoading(false);
@@ -87,7 +80,7 @@ export default function LoginForm() {
             <span>Rentals</span>
           </p>
           <p className="auth-brand-copy">
-            Dish and bowl rental management for weddings, feasts and celebrations — from the first
+            Dish and bowl rental management for weddings, feasts and celebrations - from the first
             booking to the last returned piece.
           </p>
           <ul className="auth-brand-points">
@@ -105,16 +98,6 @@ export default function LoginForm() {
           <p className="auth-subtitle">
             Sign in to manage inventory, rentals and settlements.
           </p>
-
-          {success && (
-            <div className="auth-success" role="status">
-              <svg className="success-icon" width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-              <span>{success}</span>
-            </div>
-          )}
 
           {error && (
             <div className="auth-error" role="alert">
@@ -134,7 +117,7 @@ export default function LoginForm() {
                 id="email"
                 name="email"
                 type="email"
-                className={`form-input ${error && !loading ? 'error' : ''}`}
+                className={`form-input ${error ? 'error' : ''}`}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -159,7 +142,7 @@ export default function LoginForm() {
                   id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
-                  className={`form-input ${error && !loading ? 'error' : ''}`}
+                  className={`form-input ${error ? 'error' : ''}`}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -201,7 +184,7 @@ export default function LoginForm() {
                     <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
                     <path d="M12 2a10 10 0 0 1 10 10" strokeOpacity="1" strokeLinecap="round" />
                   </svg>
-                  <span>Signing in…</span>
+                  <span>Signing in.</span>
                 </>
               ) : (
                 'Sign in'
@@ -225,14 +208,14 @@ export default function LoginForm() {
               </div>
             </dl>
             <p className="auth-demo-warning">
-              <strong>Note:</strong> Demo credentials are for evaluation only. 
+              <strong>Note:</strong> Demo credentials are for evaluation only.
               Production deployments should use proper authentication.
             </p>
           </div>
 
           <footer className="auth-footer">
             <p>
-              <a href="/legal/privacy">Privacy Policy</a> · 
+              <a href="/legal/privacy">Privacy Policy</a> ·
               <a href="/legal/terms">Terms of Service</a>
             </p>
             <p className="auth-version">Jay Jalaram Rentals v1.0</p>

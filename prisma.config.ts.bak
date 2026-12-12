@@ -1,0 +1,18 @@
+import { definePrismaConfig } from "prisma/config";
+
+export default definePrismaConfig({
+  orm: {
+    adapter: {
+      provider: "postgresql",
+      connectionString: process.env.DATABASE_URL,
+    },
+    family: "orm-postgres",
+    target: "node",
+    contract: {
+      emit: true,
+    },
+  },
+  skills: {
+    agents: ["claude", "cursor", "agents", "devin"],
+  },
+});

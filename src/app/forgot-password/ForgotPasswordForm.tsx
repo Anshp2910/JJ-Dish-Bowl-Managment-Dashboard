@@ -33,8 +33,19 @@ export default function ForgotPasswordForm() {
 
     setLoading(true);
     try {
-      // In production: await fetch('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.error || 'An error occurred. Please try again.');
+        return;
+      }
+
       setSuccess('If an account exists for this email, you will receive password reset instructions shortly.');
     } catch {
       setError('An error occurred. Please try again.');
