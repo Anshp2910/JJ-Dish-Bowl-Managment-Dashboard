@@ -1,38 +1,39 @@
 "use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 
-const DEMO_EMAIL = 'admin@jayjalaram.example.in';
-const DEMO_PASSWORD = 'admin123';
+const DEMO_EMAIL = "admin@jayjalaram.example.in";
+const DEMO_PASSWORD = "admin123";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
 
     if (email.trim().toLowerCase() === DEMO_EMAIL && password === DEMO_PASSWORD) {
-      document.cookie = 'auth_token=demo-token; path=/; max-age=604800; SameSite=Lax';
+      document.cookie = "auth_token=demo-token; path=/; max-age=604800; SameSite=Lax";
       document.cookie = `user_email=${encodeURIComponent(email)}; path=/; max-age=604800; SameSite=Lax`;
-      router.push('/');
+      router.push("/");
       router.refresh();
       return;
     }
 
-    setError('That email and password combination does not match. Use the demo access details below.');
+    setError("That email and password combination does not match. Use the demo access details below.");
     setLoading(false);
   };
 
   return (
     <div className="auth-page">
       <div className="auth-shell">
+        {/* Brand panel — jaali lattice watermark, no interactive role */}
         <aside className="auth-brand jaali jaali-light" aria-hidden="true">
           <div className="auth-brand-mark">JJ</div>
           <p className="auth-brand-title">
@@ -51,6 +52,7 @@ export default function LoginPage() {
           <div className="auth-brand-foot">Ahmedabad · Since 1998</div>
         </aside>
 
+        {/* Sign-in panel */}
         <section className="auth-panel" aria-labelledby="signin-heading">
           <div className="auth-logo" aria-hidden="true">JJ</div>
           <h1 id="signin-heading" className="auth-title">Welcome back</h1>
@@ -105,7 +107,7 @@ export default function LoginPage() {
             </div>
 
             <button type="submit" className="btn btn-primary auth-submit" disabled={loading}>
-              {loading ? 'Signing in…' : 'Sign in'}
+              {loading ? "Signing in…" : "Sign in"}
             </button>
           </form>
 
@@ -118,7 +120,7 @@ export default function LoginPage() {
                 onClick={() => {
                   setEmail(DEMO_EMAIL);
                   setPassword(DEMO_PASSWORD);
-                  setError('');
+                  setError("");
                 }}
               >
                 Fill credentials

@@ -3,8 +3,8 @@ import fs from 'node:fs';
 const g = fs.readFileSync('src/app/globals.css', 'utf8');
 const idx = fs.readFileSync('src/index.css', 'utf8');
 
-/** Extract a balanced block starting at the first occurrence of `head`. */
-function block(css, head) {
+// Pull the app’s own :root token block out of globals.css.
+function firstBlock(css, head) {
   const start = css.indexOf(head);
   if (start === -1) throw new Error('missing ' + head);
   let i = css.indexOf('{', start);
@@ -19,33 +19,26 @@ function block(css, head) {
   throw new Error('unbalanced ' + head);
 }
 
-const theme = block(g, '@theme inline');
-const gRoot = block(g, ':root {');
+const gRoot = firstBlock(g, ':root {');
 
-// index.css without its remote font import (fonts are loaded in layout.tsx)
+// index.css without its remote font import (fonts are loaded in layout.tsx).
 let indexBody = idx.replace(/^\s*\/\*[\s\S]*?\*\/\s*/, (m) => m);
 indexBody = indexBody.replace(/@import url\('https:\/\/fonts\.googleapis\.com[^']*'\);\s*/g, '');
-// keep its own :root (index tokens win where they overlap; they are the values
-// the component rules were authored against)
 indexBody = indexBody.trim();
 
 const out = `/* ==========================================================================
    Jay Jalaram Rentals — single stylesheet
    --------------------------------------------------------------------------
-   1. Tailwind v4 (utilities only; the app is styled by the design system)
-   2. Design tokens        (heritage palette, status, elevation, layout)
-   3. Design system        (layout, cards, tables, forms, charts, drawers…)
+   1. Design tokens        (heritage palette, status, elevation, layout)
+   2. Design system        (layout, cards, tables, forms, charts, drawers…)
+   3. Auth pages           (sign-in / sign-up panels)
    ========================================================================== */
-
-@import "tailwindcss";
 
 /* ==========================================================================
    1. Design tokens
    ========================================================================== */
 
 ${gRoot}
-
-${theme}
 
 /* Z-index layering */
 :root {
@@ -100,26 +93,6 @@ input[type="number"] {
   background: linear-gradient(90deg, var(--brand-primary) 0%, var(--brand-gold) 100%);
   pointer-events: none;
   z-index: 1;
-}
-
-/* Jaali lattice watermark — sidebar and sign-in panel only, 3% strength. */
-.jaali {
-  isolation: isolate;
-}
-.jaali::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cg stroke='%231C1917' stroke-width='1.25'%3E%3Cpath d='M60 6 L114 60 L60 114 L6 60 Z'/%3E%3Cpath d='M60 26 L94 60 L60 94 L26 60 Z'/%3E%3Ccircle cx='60' cy='60' r='11'/%3E%3Cpath d='M60 0 V6 M60 114 V120 M0 60 H6 M114 60 H120'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 120px 120px;
-  background-repeat: repeat;
-}
-.jaali-light::before {
-  opacity: 0.06;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120' fill='none'%3E%3Cg stroke='%23FAF8F5' stroke-width='1.25'%3E%3Cpath d='M60 6 L114 60 L60 114 L6 60 Z'/%3E%3Cpath d='M60 26 L94 60 L60 94 L26 60 Z'/%3E%3Ccircle cx='60' cy='60' r='11'/%3E%3Cpath d='M60 0 V6 M60 114 V120 M0 60 H6 M114 60 H120'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 /* ==========================================================================
