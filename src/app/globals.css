@@ -87,7 +87,7 @@
    --jjm-letter-spacing-normal: 0em;
  }
 
-/* ============= Base ============= */
+ /* ============= Base ============= */
  * { box-sizing: border-box; }
 
  html {
@@ -134,7 +134,7 @@
  .mono { font-family: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo,
    Monaco, Consolas, monospace; font-size: clamp(0.75rem, 1vw, 0.875rem); }
 
-/* ============= Interactive Elements ============= */
+ /* ============= Interactive Elements ============= */
  a {
    color: var(--jjm-terracotta);
    text-decoration: underline;
@@ -147,7 +147,7 @@
  select,
  textarea { font-family: inherit; font-size: inherit; line-height: inherit; }
 
-/* ============= Professional UI Components ============= */
+ /* ============= Professional UI Components ============= */
 
 /* --- Focus-visible: WCAG AA compliant --- */
  :focus-visible {
@@ -168,7 +168,7 @@
    color: #ffffff; font-size: 0.875rem; z-index: 1000;
  }
 
-/* --- Elevated Card --- */
+ /* --- Elevated Card --- */
  .card {
    border-radius: var(--jjm-radius-md);
    border: 1px solid var(--jjm-border);
@@ -188,7 +188,7 @@
    box-shadow: var(--jjm-shadow-xs);
  }
 
-/* --- Button Styles --- */
+ /* --- Button Styles --- */
  .btn {
    display: inline-flex; align-items: center; justify-content: center;
    border-radius: var(--jjm-radius-md); font-weight: 500;
@@ -214,7 +214,7 @@
  .btn-large { padding: 0.875rem 1.5rem; font-size: 1rem; }
  .btn-disabled { cursor: not-allowed; opacity: 0.5; }
 
-/* --- Table --- */
+ /* --- Table --- */
  .table { width: 100%; border-collapse: collapse; }
  .table th {
    padding: 0.75rem 1rem; font-size: 0.75rem; font-weight: 500;
@@ -229,7 +229,7 @@
  .table tbody tr:hover { background: var(--jjm-terracotta)/5; }
  .table-striped tbody tr:nth-child(odd) { background: var(--jjm-terracotta)/5; }
 
-/* --- Status Badge --- */
+ /* --- Status Badge --- */
  .badge {
    display: inline-flex; align-items: center;
    padding: 0.25rem 0.75rem; border-radius: var(--jjm-radius-full);
@@ -245,7 +245,7 @@
    background: var(--jjm-gold)/10; color: var(--jjm-gold);
  }
 
-/* --- Input --- */
+ /* --- Input --- */
  .input {
    width: 100%; padding: 0.75rem 1rem;
    border-radius: var(--jjm-radius-md);
@@ -259,7 +259,7 @@
    box-shadow: var(--jjm-shadow-focus);
  }
 
-/* --- Badge / Tag --- */
+ /* --- Badge / Tag --- */
  .tag {
    display: inline-flex; align-items: center;
    padding: 0.25rem 0.75rem; border-radius: var(--jjm-radius-full);
@@ -275,7 +275,7 @@
    background: var(--jjm-gold)/10; color: var(--jjm-gold);
  }
 
-/* --- Avatar --- */
+ /* --- Avatar --- */
  .avatar {
    position: relative; width: 40px; height: 40px;
    border-radius: var(--jjm-radius-full);
@@ -292,14 +292,14 @@
    background: var(--jjm-gold)/20; color: var(--jjm-gold);
  }
 
-/* --- Alert / Message --- */
+ /* --- Alert / Message --- */
  .alert {
    padding: 1rem; border-radius: var(--jjm-radius-md);
    border-left: 3px solid var(--jjm-terracotta);
  }
  .alert-success {
    background: var(--jjm-status-success-bg);
-   border-left-color: var(--jjm-status-success-dot);
+   border-left-color: var(--jjm-status-success-border);
    color: var(--jjm-status-success-text);
  }
  .alert-warning {
@@ -308,11 +308,11 @@
  }
  .alert-error {
    background: var(--jjm-status-danger-bg);
-   border-left-color: var(--jjm-status-danger-dot);
+   border-left-color: var(--jjm-status-danger-border);
    color: var(--jjm-status-danger-text);
  }
 
-/* --- Loader / Skeleton --- */
+ /* --- Loader / Skeleton --- */
  .loader { display: flex; align-items: center; justify-content: center; min-height: 4rem; }
  .skeleton {
    border-radius: var(--jjm-radius-md);
@@ -325,7 +325,7 @@
    100% { background-position: -200% 0; }
  }
 
-/* --- Alert Toasts --- */
+ /* --- Alert Toasts --- */
  .toast-container {
    position: fixed; bottom: 1rem; right: 1rem; z-index: 9999;
    display: flex; gap: 0.5rem;
@@ -336,7 +336,7 @@
    min-width: 200px;
  }
 
-/* ============= Layout Structure ============= */
+ /* ============= Layout Structure ============= */
  .wrapper {
    min-height: 100vh; background: var(--jjm-kora);
  }
@@ -364,7 +364,7 @@
    .content { margin-left: 260px; overflow-y: auto; }
  }
 
-/* Mobile: full-width sidebar, toggleable */
+ /* Mobile: full-width sidebar, toggleable */
  @media (max-width: 640px) {
    .sidebar {
      position: fixed; left: 0; top: 0; bottom: 0;
@@ -379,7 +379,7 @@
    .main { margin-left: 0; padding: 1rem; }
  }
 
-/* ============= Reduced Motion ============= */
+ /* ============= Reduced Motion ============= */
  @media (prefers-reduced-motion: reduce) {
    *, *::before, *::after {
      animation-duration: 0.01ms !important;
