@@ -81,9 +81,18 @@ function seedState(): StoreState {
   };
 }
 
+function emptyState(): StoreState {
+  return {
+    inventory: [],
+    customers: [],
+    orders: [],
+    lossLog: [],
+  };
+}
+
 function cachedState(): StoreState {
   if (typeof window === 'undefined' || !window.localStorage) {
-    return seedState();
+    return emptyState();
   }
   try {
     const raw = localStorage.getItem(CACHE_KEY);
@@ -94,7 +103,7 @@ function cachedState(): StoreState {
   } catch {
     // ignore corrupted cache
   }
-  return seedState();
+  return emptyState();
 }
 
 let state: StoreState = cachedState();
@@ -189,22 +198,11 @@ async function fetchAll(): Promise<StoreState | null> {
   }
 }
 
-/** Called once on app start: try the API, seed it if empty, else fall back offline. */
+/** Called once on app start: try the API, else fall back offline. No auto-seeding. */
 export async function init(): Promise<void> {
   const fresh = await fetchAll();
   if (fresh) {
     connection = 'online';
-    if (fresh.customers.length === 0) {
-      try {
-        await apiFetch('/seed', { method: 'POST' });
-        const seeded = await fetchAll();
-        if (seeded) commit(seeded);
-        else commit();
-        return;
-      } catch {
-        // seeding failed (e.g. no privileges) — keep empty state
-      }
-    }
     commit(fresh);
     return;
   }
