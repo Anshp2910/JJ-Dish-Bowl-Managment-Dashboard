@@ -1,11 +1,31 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+function mapInventory(r: any) {
+  return {
+    id: r.id,
+    code: r.code,
+    name: r.name,
+    totalQty: Number(r.total_qty),
+    availableQty: Number(r.available_qty),
+    rentedPrice: Number(r.rented_price),
+    missingCharge: Number(r.missing_charge),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const { id } = await params;
-    const body = await req.json();
+    const body = await request.json();
     const { code, name, totalQty, rentedPrice, missingCharge } = body;
     const patch: Record<string, unknown> = {};
     if (code) patch.code = code;
@@ -31,7 +51,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const { id } = await params;
     const result = await query('DELETE FROM public.inventory WHERE id = $1 RETURNING id', [id]);
@@ -41,18 +66,4 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     console.error(e);
     return corsResponse({ error: 'Internal server error' }, { status: 500 });
   }
-}
-
-function mapInventory(r: any) {
-  return {
-    id: r.id,
-    code: r.code,
-    name: r.name,
-    totalQty: Number(r.total_qty),
-    availableQty: Number(r.available_qty),
-    rentedPrice: Number(r.rented_price),
-    missingCharge: Number(r.missing_charge),
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
-  };
 }

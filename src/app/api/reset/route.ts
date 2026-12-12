@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
 const dropSchema = `
 DROP TABLE IF EXISTS loss_log CASCADE;
@@ -91,7 +92,12 @@ CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_no ON orders(order_no);
 `;
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     // Drop all tables
     const dropStatements = dropSchema.split(';').filter(s => s.trim());

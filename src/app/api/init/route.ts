@@ -1,5 +1,7 @@
+import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
 const schema = `
 SET search_path = public;
@@ -83,7 +85,12 @@ CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_no ON orders(order_no);
 `;
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     // Execute schema statements
     const statements = schema.split(';').filter(s => s.trim());

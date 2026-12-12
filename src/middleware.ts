@@ -83,19 +83,89 @@ export async function middleware(request: NextRequest) {
     response.headers.set('Access-Control-Allow-Credentials', 'true');
   }
 
+  // Test header to verify middleware is running
+  response.headers.set('x-middleware', 'running');
+
   // Allow public paths - skip auth check for these
   if (publicPaths.some(path => pathname === path || pathname.startsWith(path + '/'))) {
     return response;
   }
 
-  // For protected paths, we'll let the page components handle auth
-  // The middleware just adds headers and rate limiting
-  // Auth check is done in the page components via useSession or getServerSession
+  // Check authentication for protected paths
+  const authToken = request.cookies.get('auth_token')?.value;
 
-  // Add user info to headers for API routes (will be empty if not authenticated)
-  if (pathname.startsWith('/api/')) {
-    response.headers.set('x-user-email', '');
-    response.headers.set('x-user-id', '');
+  if (!authToken) {
+    // Redirect to login for non-API routes
+    if (!pathname.startsWith('/api/')) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      const redirectResponse = NextResponse.redirect(loginUrl);
+      addSecurityHeaders(redirectResponse);
+      return redirectResponse;
+    }
+    // For API routes, return 401
+    return NextResponse.json(
+      { error: 'Unauthorized' },
+      { status: 401 }
+    );
+  }
+
+  // Verify token using crypto.subtle (works in edge runtime)
+  try {
+    const SECRET = process.env.NEXTAUTH_SECRET || 'fallback-secret';
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(SECRET),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign', 'verify']
+    );
+
+    const [headerB64, payloadB64, signatureB64] = authToken.split('.');
+    const data = `${headerB64}.${payloadB64}`;
+    const signature = new Uint8Array(
+      atob(signatureB64.replace(/-/g, '+').replace(/_/g, '/'))
+        .split('')
+        .map(c => c.charCodeAt(0))
+    );
+
+    const valid = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      signature,
+      new TextEncoder().encode(data)
+    );
+
+    if (!valid) {
+      throw new Error('Invalid signature');
+    }
+
+    const payload = JSON.parse(atob(payloadB64.replace(/-/g, '+').replace(/_/g, '/')));
+    
+    // Check expiration
+    if (payload.exp && payload.exp * 1000 < Date.now()) {
+      throw new Error('Token expired');
+    }
+
+    if (pathname.startsWith('/api/')) {
+      response.headers.set('x-user-email', payload.email);
+      response.headers.set('x-user-id', payload.id);
+    }
+  } catch (error) {
+    console.error('Auth verification failed:', error);
+    // Invalid token - redirect to login for non-API routes
+    if (!pathname.startsWith('/api/')) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      const redirectResponse = NextResponse.redirect(loginUrl);
+      addSecurityHeaders(redirectResponse);
+      return redirectResponse;
+    }
+    // For API routes, return 401
+    return NextResponse.json(
+      { error: 'Invalid token' },
+      { status: 401 }
+    );
   }
 
   return response;

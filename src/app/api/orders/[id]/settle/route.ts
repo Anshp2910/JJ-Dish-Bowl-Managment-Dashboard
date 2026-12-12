@@ -1,8 +1,14 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const { id } = await params;
     const order = await query<any>('SELECT * FROM public.orders WHERE id = $1', [id]);

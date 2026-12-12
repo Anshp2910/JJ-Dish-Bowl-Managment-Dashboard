@@ -1,7 +1,14 @@
+import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const rows = await query<any>(
       `SELECT * FROM public.loss_log ORDER BY recorded_at DESC`,

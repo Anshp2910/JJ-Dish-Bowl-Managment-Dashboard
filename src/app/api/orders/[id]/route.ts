@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
 async function loadOrderItems(orderId: string) {
   const rows = await query<any>(
@@ -35,7 +36,12 @@ async function mapOrder(r: any) {
   };
 }
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const { id } = await params;
     const row = await query<any>('SELECT * FROM public.orders WHERE id = $1', [id]);
@@ -48,7 +54,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const { id } = await params;
     await query('DELETE FROM public.order_items WHERE order_id = $1', [id]);

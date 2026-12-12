@@ -1,7 +1,14 @@
+import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const orders = await query<{ status: string; balance_due: number; grand_total: number }>(
       'SELECT status, balance_due, grand_total FROM public.orders',

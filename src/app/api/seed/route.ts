@@ -1,6 +1,7 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
 function isoDaysFromToday(days: number): string {
   const d = new Date();
@@ -157,7 +158,12 @@ function buildSeedInventory(orders: any[]) {
   });
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const [{ count: customerCount }] = await query<{ count: string }>('SELECT COUNT(*)::text AS count FROM public.customers');
     const [{ count: inventoryCount }] = await query<{ count: string }>('SELECT COUNT(*)::text AS count FROM public.inventory');

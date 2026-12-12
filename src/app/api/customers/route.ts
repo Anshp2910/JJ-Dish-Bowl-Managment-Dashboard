@@ -1,8 +1,14 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const result = await query<any>('SELECT * FROM public.customers ORDER BY name');
     const customers = result.map(mapCustomer);
@@ -14,6 +20,11 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await getAuthFromRequest(req);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const body = await req.json();
     const { name, phone, address } = body;

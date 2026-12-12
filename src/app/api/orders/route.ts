@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
 import { query } from '@/lib/db';
 import { corsResponse } from '@/lib/cors';
+import { getAuthFromRequest, createUnauthorizedResponse } from '@/lib/auth-verify';
 
+// Helper functions
 function rentalDaysBetween(start: string, end: string): number {
   const startDate = new Date(start);
   const endDate = new Date(end);
@@ -54,7 +56,12 @@ async function mapOrder(r: any) {
   };
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await getAuthFromRequest(request);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const rows = await query<any>('SELECT * FROM public.orders ORDER BY created_at DESC');
     const orders = await Promise.all(rows.map(mapOrder));
@@ -66,6 +73,11 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const auth = await getAuthFromRequest(req);
+  if (!auth) {
+    return createUnauthorizedResponse();
+  }
+
   try {
     const body = await req.json();
     const { customerId, customerAddress, orderDate, returnDate, advancePaid, orderNo: suppliedOrderNo } = body;
