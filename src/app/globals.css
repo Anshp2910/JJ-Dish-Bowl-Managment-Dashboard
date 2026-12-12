@@ -1061,6 +1061,180 @@ input[type="number"] {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+/* ==========================================================================
+   UI Polish Fixes
+   ========================================================================== */
+
+/* Modal improvements */
+.modal-overlay {
+  backdrop-filter: blur(2px);
+}
+.modal-close {
+  flex-shrink: 0;
+}
+.modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+/* Table improvements */
+.table-wrapper::-webkit-scrollbar {
+  height: 8px;
+}
+.table-wrapper::-webkit-scrollbar-thumb {
+  background: var(--jjm-gray-300);
+  border-radius: 4px;
+}
+.table-wrapper:hover::-webkit-scrollbar-thumb {
+  background: var(--jjm-gray-400);
+}
+.table th:first-child,
+.table td:first-child {
+  padding-left: 1rem;
+}
+.table th:last-child,
+.table td:last-child {
+  padding-right: 1rem;
+}
+.table-actions {
+  display: flex;
+  gap: 0.375rem;
+  justify-content: center;
+}
+.table-actions .btn {
+  flex-shrink: 0;
+}
+
+/* KPI card value size fix */
+.kpi-value {
+  font-size: 1.875rem !important;
+}
+
+/* Badge pulse slower */
+.badge-dot.pulse {
+  animation: pulse 3s infinite;
+}
+
+/* Empty state consistency */
+.empty-state-icon svg {
+  width: 3rem;
+  height: 3rem;
+}
+
+/* Chart legend wrap */
+.chart-legend {
+  flex-wrap: wrap;
+}
+
+/* Search input focus ring */
+.search-input:focus {
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* Number input hide spinners globally */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Form input improvements */
+.form-input.error {
+  border-color: var(--jjm-danger);
+  box-shadow: 0 0 0 3px var(--jjm-danger-soft);
+}
+.form-hint {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Phone link styling */
+.customer-phone-link {
+  text-decoration: none;
+  color: var(--text-secondary);
+  transition: color 150ms ease;
+}
+.customer-phone-link:hover {
+  color: var(--brand-primary);
+}
+
+/* Connection pill transitions */
+.connection-pill {
+  transition: all 200ms ease;
+}
+
+/* Realtime status online/connecting */
+.connection-pill.online {
+  background: var(--jjm-success-soft);
+  color: var(--jjm-success);
+}
+.connection-pill.connecting {
+  background: var(--jjm-gold-soft);
+  color: var(--jjm-gold);
+}
+
+/* Chip active state */
+.chip.active {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: white;
+}
+
+/* Sidebar collapsed state */
+.sidebar.collapsed .sidebar-brand-text {
+  display: none;
+}
+.sidebar.collapsed .sidebar-link-text {
+  display: none;
+}
+.sidebar.collapsed .sidebar-toggle-text {
+  display: none;
+}
+
+/* Focus visible for all interactive elements */
+.btn:focus-visible,
+.sidebar-link:focus-visible,
+.chip:focus-visible,
+.search-input:focus-visible,
+.form-input:focus-visible,
+.modal-close:focus-visible,
+.table button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .badge-dot.pulse,
+  .connection-pill,
+  .btn,
+  .sidebar-link,
+  .chip,
+  .modal,
+  .drawer {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Screen reader only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .header-date-chip {
   display: inline-flex;
   align-items: center;

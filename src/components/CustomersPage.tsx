@@ -97,7 +97,7 @@ export default function CustomersPage() {
             <table className="table">
               <thead>
                 <tr>
-                  <th style={{ width: 48 }}></th>
+                  <th style={{ width: 48 }}><span className="sr-only">Avatar</span></th>
                   <th>Customer Name</th>
                   <th>Mobile Number</th>
                   <th>Address</th>
