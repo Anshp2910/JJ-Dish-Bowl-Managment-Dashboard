@@ -1,0 +1,11 @@
+# Jay Jalaram Rentals - robots.txt
+User-agent: *
+Allow: /
+
+# Disallow private/admin routes
+Disallow: /api/
+Disallow: /_next/
+Disallow: /login
+
+# Sitemap
+Sitemap: https://jayjalaram.dpdns.org/sitemap.xml

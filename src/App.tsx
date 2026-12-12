@@ -4,23 +4,27 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, Suspense, lazy } from 'react';
 import SidebarLayout from './components/SidebarLayout';
-import Dashboard from './components/Dashboard';
-import OrdersPage from './components/OrdersPage';
-import CustomersPage from './components/CustomersPage';
-import InventoryPage from './components/InventoryPage';
-import NewOrderModal from './components/orders/NewOrderModal';
-import OrderTrackingModal from './components/orders/OrderTrackingModal';
-import OrderBillModal from './components/orders/OrderBillModal';
 import { ToastProvider } from './lib/toast';
 import { useToast } from './lib/useToast';
 import { init, resetState } from './store';
 import { initRealtime, disconnectRealtime } from './lib/realtime';
+import { ErrorBoundary, setupGlobalErrorHandlers } from './components/ErrorBoundary';
+import { PageLoader } from './components/PageLoader';
 
 export type Page = 'dashboard' | 'orders' | 'customers' | 'inventory';
 
 const PAGE_IDS: Page[] = ['dashboard', 'orders', 'customers', 'inventory'];
+
+// Lazy-load heavy pages for better initial bundle size
+const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.default })));
+const OrdersPage = lazy(() => import('./components/OrdersPage').then(m => ({ default: m.default })));
+const CustomersPage = lazy(() => import('./components/CustomersPage').then(m => ({ default: m.default })));
+const InventoryPage = lazy(() => import('./components/InventoryPage').then(m => ({ default: m.default })));
+const NewOrderModal = lazy(() => import('./components/orders/NewOrderModal').then(m => ({ default: m.default })));
+const OrderTrackingModal = lazy(() => import('./components/orders/OrderTrackingModal').then(m => ({ default: m.default })));
+const OrderBillModal = lazy(() => import('./components/orders/OrderBillModal').then(m => ({ default: m.default })));
 
 function pageFromHash(): Page {
   const hash = window.location.hash.replace(/^#\/?/, '');
@@ -54,6 +58,7 @@ function AppShell() {
   const toast = useToast();
 
   useEffect(() => {
+    setupGlobalErrorHandlers();
     void init();
     void initRealtime();
     return () => {
@@ -117,36 +122,56 @@ function AppShell() {
     toast.info('Data refreshed', 'Showing the latest data from the server.');
   }, [toast]);
 
+  const renderPage = () => {
+    switch (currentPage) {
+      case 'dashboard':
+        return <Dashboard onTrackOrder={trackOrder} onViewBill={viewBill} />;
+      case 'orders':
+        return <OrdersPage onTrackOrder={trackOrder} onViewBill={viewBill} />;
+      case 'customers':
+        return <CustomersPage />;
+      case 'inventory':
+        return <InventoryPage />;
+      default:
+        return null;
+    }
+  };
+
   return (
-    <SidebarLayout
-      currentPage={currentPage}
-      onPageChange={navigate}
-      onNewOrder={openNewOrder}
-      onReset={handleReset}
-    >
-      {currentPage === 'dashboard' && (
-        <Dashboard onTrackOrder={trackOrder} onViewBill={viewBill} />
-      )}
-      {currentPage === 'orders' && (
-        <OrdersPage onTrackOrder={trackOrder} onViewBill={viewBill} />
-      )}
-      {currentPage === 'customers' && <CustomersPage />}
-      {currentPage === 'inventory' && <InventoryPage />}
+    <ErrorBoundary>
+      <SidebarLayout
+        currentPage={currentPage}
+        onPageChange={navigate}
+        onNewOrder={openNewOrder}
+        onReset={handleReset}
+      >
+        <Suspense fallback={<PageLoader />}>
+          {renderPage()}
+        </Suspense>
 
-      {newOrderOpen && <NewOrderModal onClose={() => setNewOrderOpen(false)} />}
+        {newOrderOpen && (
+          <Suspense fallback={<PageLoader />}>
+            <NewOrderModal onClose={() => setNewOrderOpen(false)} />
+          </Suspense>
+        )}
 
-      {trackingOrderId && (
-        <OrderTrackingModal
-          orderId={trackingOrderId}
-          onClose={() => setTrackingOrderId(null)}
-          onViewBill={viewBill}
-        />
-      )}
+        {trackingOrderId && (
+          <Suspense fallback={<PageLoader />}>
+            <OrderTrackingModal
+              orderId={trackingOrderId}
+              onClose={() => setTrackingOrderId(null)}
+              onViewBill={viewBill}
+            />
+          </Suspense>
+        )}
 
-      {billOrderId && (
-        <OrderBillModal orderId={billOrderId} onClose={() => setBillOrderId(null)} />
-      )}
-    </SidebarLayout>
+        {billOrderId && (
+          <Suspense fallback={<PageLoader />}>
+            <OrderBillModal orderId={billOrderId} onClose={() => setBillOrderId(null)} />
+          </Suspense>
+        )}
+      </SidebarLayout>
+    </ErrorBoundary>
   );
 }
 
