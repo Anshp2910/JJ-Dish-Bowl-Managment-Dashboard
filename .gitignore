@@ -34,3 +34,8 @@ lerna-debug.log*
 # Verification artifacts
 .verify
 /archive
+
+# local auth artifacts
+cookies.txt
+login-response.json
+*.cookies.txt
