@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, AlertCircle, Mail, Lock, Shield, Zap, Users } from 'lucide-react';
 
 export default function LoginForm() {
   const router = useRouter();
@@ -72,72 +72,117 @@ export default function LoginForm() {
   return (
     <div className="auth-page">
       <div className="auth-shell">
-        {/* Brand panel */}
-        <aside className="auth-brand jaali jaali-light" aria-hidden="true">
-          <div className="auth-brand-mark">JJ</div>
-          <p className="auth-brand-title">
-            Jay Jalaram
-            <span>Rentals</span>
-          </p>
-          <p className="auth-brand-copy">
-            Dish and bowl rental management for weddings, feasts and celebrations - from the first
-            booking to the last returned piece.
-          </p>
-          <ul className="auth-brand-points">
-            <li>Live stock, orders and returns in one place</li>
-            <li>Damage and loss recovery calculated for you</li>
-            <li>Daily revenue and top-rented items at a glance</li>
-          </ul>
-          <div className="auth-brand-foot">Ahmedabad · Since 1998</div>
+        {/* Brand panel - Desktop only */}
+        <aside className="auth-brand" aria-hidden="true">
+          <div className="auth-brand-content">
+            <div className="auth-brand-mark">
+              <span className="brand-monogram">JJ</span>
+            </div>
+            <h2 className="auth-brand-title">
+              Jay Jalaram
+              <span>Rentals</span>
+            </h2>
+            <p className="auth-brand-tagline">
+              Professional dish &amp; bowl rental management for weddings, feasts and celebrations.
+            </p>
+
+            <ul className="auth-features" role="list">
+              <li className="auth-feature">
+                <div className="auth-feature-icon" aria-hidden="true">
+                  <Shield size={20} />
+                </div>
+                <div className="auth-feature-text">
+                  <strong>Real-Time Stock</strong>
+                  <span>Live dish &amp; bowl availability across every set</span>
+                </div>
+              </li>
+              <li className="auth-feature">
+                <div className="auth-feature-icon" aria-hidden="true">
+                  <Zap size={20} />
+                </div>
+                <div className="auth-feature-text">
+                  <strong>Automated Billing</strong>
+                  <span>Order-to-return workflow with damage &amp; loss recovery</span>
+                </div>
+              </li>
+              <li className="auth-feature">
+                <div className="auth-feature-icon" aria-hidden="true">
+                  <Users size={20} />
+                </div>
+                <div className="auth-feature-text">
+                  <strong>Customer Insights</strong>
+                  <span>History, dues &amp; top-rented sets at a glance</span>
+                </div>
+              </li>
+            </ul>
+
+            <div className="auth-brand-foot">
+              <span>Ahmedabad</span>
+              <span className="auth-brand-divider" aria-hidden="true">·</span>
+              <span>Since 1998</span>
+            </div>
+          </div>
         </aside>
 
         {/* Sign-in panel */}
         <section className="auth-panel" aria-labelledby="signin-heading">
-          <div className="auth-logo" aria-hidden="true">JJ</div>
+          <div className="auth-logo" aria-hidden="true">
+            <span className="brand-monogram">JJ</span>
+          </div>
           <h1 id="signin-heading" className="auth-title">Welcome back</h1>
           <p className="auth-subtitle">
-            Sign in to manage inventory, rentals and settlements.
+            Sign in to manage your rental inventory, orders and settlements.
           </p>
 
           {error && (
             <div className="auth-error" role="alert">
-              <svg className="error-icon" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
+              <div className="error-icon" aria-hidden="true">
+                <AlertCircle size={16} />
+              </div>
               <span>{error}</span>
             </div>
           )}
 
-          <form className="auth-form" onSubmit={handleSubmit}>
+          <form className="auth-form" onSubmit={handleSubmit} noValidate>
             <div className="form-group">
               <label htmlFor="email" className="form-label">Email address</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                className={`form-input ${error ? 'error' : ''}`}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="you@yourbusiness.in"
-                aria-invalid={error ? 'true' : 'false'}
-                disabled={loading}
-              />
+              <div className="input-wrapper">
+                <div className="input-icon" aria-hidden="true">
+                  <Mail size={18} />
+                </div>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  className={`form-input ${error ? 'error' : ''}`}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="you@yourbusiness.in"
+                  aria-invalid={error ? 'true' : 'false'}
+                  aria-describedby={error ? 'email-error' : undefined}
+                  disabled={loading}
+                />
+              </div>
+              {error && (
+                <p id="email-error" className="form-error" role="alert">{error}</p>
+              )}
             </div>
 
             <div className="form-group">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <div className="form-label-row">
                 <label htmlFor="password" className="form-label">Password</label>
-                <a href="/forgot-password" className="forgot-password-link" style={{ fontSize: '0.8125rem' }}>
+                <a href="/forgot-password" className="forgot-password-link">
                   Forgot password?
                 </a>
               </div>
-              <div className="password-input-wrapper">
+              <div className="input-wrapper password-wrapper">
+                <div className="input-icon" aria-hidden="true">
+                  <Lock size={18} />
+                </div>
                 <input
                   id="password"
                   name="password"
@@ -149,6 +194,7 @@ export default function LoginForm() {
                   autoComplete="current-password"
                   placeholder="Enter your password"
                   aria-invalid={error ? 'true' : 'false'}
+                  aria-describedby={error ? 'password-error' : 'password-hint'}
                   disabled={loading}
                 />
                 <button
@@ -157,20 +203,19 @@ export default function LoginForm() {
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
+                  tabIndex={-1}
                 >
                   {showPassword ? (
-                    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M2 2l20 20" />
-                    </svg>
+                    <EyeOff size={18} />
                   ) : (
-                    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </svg>
+                    <Eye size={18} />
                   )}
                 </button>
               </div>
-              <p className="form-hint">Must be at least 8 characters</p>
+              <p id="password-hint" className="form-hint">Must be at least 8 characters</p>
+              {error && (
+                <p id="password-error" className="form-error" role="alert">{error}</p>
+              )}
             </div>
 
             <button
@@ -180,11 +225,8 @@ export default function LoginForm() {
             >
               {loading ? (
                 <>
-                  <svg className="animate-spin" width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10" strokeOpacity="0.25" />
-                    <path d="M12 2a10 10 0 0 1 10 10" strokeOpacity="1" strokeLinecap="round" />
-                  </svg>
-                  <span>Signing in.</span>
+                  <Loader2 className="btn-spinner" size={16} aria-hidden="true" />
+                  <span>Signing in…</span>
                 </>
               ) : (
                 'Sign in'
@@ -192,30 +234,14 @@ export default function LoginForm() {
             </button>
           </form>
 
-          <div className="auth-demo">
-            <p className="auth-demo-title">Demo access</p>
-            <p className="auth-demo-note">
-              Use the credentials below to explore the dashboard:
-            </p>
-            <dl className="auth-demo-list">
-              <div>
-                <dt>Email</dt>
-                <dd><code>admin@jayjalaram.example.in</code></dd>
-              </div>
-              <div>
-                <dt>Password</dt>
-                <dd><code>admin123</code></dd>
-              </div>
-            </dl>
-            <p className="auth-demo-warning">
-              <strong>Note:</strong> Demo credentials are for evaluation only.
-              Production deployments should use proper authentication.
-            </p>
-          </div>
+          <p className="auth-hint">
+            Don't have an account? <a href="/signup">Create one</a>
+          </p>
 
           <footer className="auth-footer">
             <p>
-              <a href="/legal/privacy">Privacy Policy</a> ·
+              <a href="/legal/privacy">Privacy Policy</a>
+              <span className="footer-divider" aria-hidden="true">·</span>
               <a href="/legal/terms">Terms of Service</a>
             </p>
             <p className="auth-version">Jay Jalaram Rentals v1.0</p>
